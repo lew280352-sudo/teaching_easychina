@@ -1,12 +1,17 @@
 'use strict';
 
+const wordGroups = [
+  ['all', 'ทั้งหมด'], ['people', 'ตัวฉัน'], ['intro', 'แนะนำตัว'],
+  ['family', 'ครอบครัว'], ['likes', 'สิ่งที่ชอบ'], ['numbers', 'ตัวเลข'], ['colors', 'สี'],
+];
+
 const words = [
   { hanzi: '你好', pinyin: 'nǐ hǎo', thai: 'สวัสดี', icon: '👋', color: 'peach', audio: ['hello'], group: 'people' },
   { hanzi: '我', pinyin: 'wǒ', thai: 'ฉัน', icon: '🙋', color: 'lilac', audio: ['me'], group: 'people' },
   { hanzi: '你', pinyin: 'nǐ', thai: 'เธอ / คุณ', icon: '🫵', color: 'mint', audio: ['you'], group: 'people' },
-  { hanzi: '喜欢', pinyin: 'xǐhuan', thai: 'ชอบ', icon: '💖', color: 'peach', audio: ['like'], group: 'people' },
-  { hanzi: '家', pinyin: 'jiā', thai: 'บ้าน', icon: '🏠', color: 'sun', audio: ['home'], group: 'people' },
-  { hanzi: '人', pinyin: 'rén', thai: 'คน', icon: '🧍', color: 'mint', audio: ['person'], group: 'people' },
+  { hanzi: '喜欢', pinyin: 'xǐhuan', thai: 'ชอบ', icon: '💖', color: 'peach', audio: ['like'], group: 'likes' },
+  { hanzi: '家', pinyin: 'jiā', thai: 'บ้าน', icon: '🏠', color: 'sun', audio: ['home'], group: 'family' },
+  { hanzi: '人', pinyin: 'rén', thai: 'คน', icon: '🧍', color: 'mint', audio: ['person'], group: 'intro' },
   { hanzi: '朋友', pinyin: 'péngyou', thai: 'เพื่อน', icon: '🤝', color: 'lilac', audio: ['friend'], group: 'people' },
   { hanzi: '谢谢', pinyin: 'xièxie', thai: 'ขอบคุณ', icon: '🙏', color: 'sun', audio: ['thanks'], group: 'people' },
   { hanzi: '颜色', pinyin: 'yánsè', thai: 'สี', icon: '🎨', color: 'sun', audio: ['color'], group: 'colors' },
@@ -16,29 +21,91 @@ const words = [
   { hanzi: '绿色', pinyin: 'lǜsè', thai: 'สีเขียว', swatch: '#36a65b', color: 'mint', audio: ['green-part', 'color-part'], group: 'colors' },
 ];
 
+const groupColors = { intro: 'lilac', family: 'mint', likes: 'peach', numbers: 'sun' };
+const recordedWords = {
+  called: 'name', age: 'sui4', have: 'you3', and: 'he2', one: 'yi1', two: 'er4',
+  'two-quantity': 'liang3', three: 'san1', four: 'si4', five: 'wu3', six: 'liu4',
+  seven: 'qi1', eight: 'ba1', nine: 'jiu3', ten: 'shi2',
+};
+const introWords = [
+  ['名字', 'míngzi', 'ชื่อ', '🏷️', 'intro', 'name'],
+  ['叫', 'jiào', 'ชื่อ / เรียกว่า', '🗣️', 'intro', 'called'],
+  ['岁', 'suì', 'ขวบ / ปี (อายุ)', '🎂', 'intro', 'age'],
+  ['几岁', 'jǐ suì', 'อายุกี่ขวบ', '🎂', 'intro', 'how-old'],
+  ['学校', 'xuéxiào', 'โรงเรียน', '🏫', 'intro', 'school'],
+  ['幼儿园', "yòu'éryuán", 'โรงเรียนอนุบาล', '🧸', 'intro', 'kindergarten'],
+  ['来自', 'láizì', 'มาจาก', '📍', 'intro', 'from'],
+  ['泰国', 'Tàiguó', 'ประเทศไทย', '🇹🇭', 'intro', 'thailand'],
+  ['泰国人', 'Tàiguó rén', 'คนไทย', '🇹🇭', 'intro', 'thai-person'],
+  ['中国', 'Zhōngguó', 'ประเทศจีน', '🇨🇳', 'intro', 'china'],
+  ['中国人', 'Zhōngguó rén', 'คนจีน', '🇨🇳', 'intro', 'chinese-person'],
+  ['曼谷', 'Màngǔ', 'กรุงเทพฯ', '🏙️', 'intro', 'bangkok'],
+  ['有', 'yǒu', 'มี', '🤲', 'family', 'have'],
+  ['几口人', 'jǐ kǒu rén', 'มีกี่คนในครอบครัว', '👪', 'family', 'family-size'],
+  ['爸爸', 'bàba', 'พ่อ', '👨', 'family', 'dad'],
+  ['妈妈', 'māma', 'แม่', '👩', 'family', 'mom'],
+  ['哥哥', 'gēge', 'พี่ชาย', '👦', 'family', 'older-brother'],
+  ['姐姐', 'jiějie', 'พี่สาว', '👧', 'family', 'older-sister'],
+  ['弟弟', 'dìdi', 'น้องชาย', '👦', 'family', 'younger-brother'],
+  ['妹妹', 'mèimei', 'น้องสาว', '👧', 'family', 'younger-sister'],
+  ['和', 'hé', 'และ', '🤝', 'family', 'and'],
+  ['不喜欢', 'bù xǐhuan', 'ไม่ชอบ', '🙅', 'likes', 'dislike'],
+  ['什么', 'shénme', 'อะไร', '❔', 'likes', 'what'],
+  ['画画', 'huàhuà', 'วาดรูป', '🎨', 'likes', 'draw'],
+  ['唱歌', 'chànggē', 'ร้องเพลง', '🎤', 'likes', 'sing'],
+  ['苹果', 'píngguǒ', 'แอปเปิล', '🍎', 'likes', 'apple'],
+  ['辣的东西', 'là de dōngxi', 'ของเผ็ด', '🌶️', 'likes', 'spicy-food'],
+  ['一', 'yī', 'หนึ่ง', '1️⃣', 'numbers', 'one'],
+  ['二', 'èr', 'สอง', '2️⃣', 'numbers', 'two'],
+  ['两', 'liǎng', 'สอง (หน้าคำบอกหน่วย)', '✌️', 'numbers', 'two-quantity'],
+  ['三', 'sān', 'สาม', '3️⃣', 'numbers', 'three'],
+  ['四', 'sì', 'สี่', '4️⃣', 'numbers', 'four'],
+  ['五', 'wǔ', 'ห้า', '5️⃣', 'numbers', 'five'],
+  ['六', 'liù', 'หก', '6️⃣', 'numbers', 'six'],
+  ['七', 'qī', 'เจ็ด', '7️⃣', 'numbers', 'seven'],
+  ['八', 'bā', 'แปด', '8️⃣', 'numbers', 'eight'],
+  ['九', 'jiǔ', 'เก้า', '9️⃣', 'numbers', 'nine'],
+  ['十', 'shí', 'สิบ', '🔟', 'numbers', 'ten'],
+].map(([hanzi, pinyin, thai, icon, group, slug]) => ({
+  hanzi, pinyin, thai, icon, group, color: groupColors[group], audio: [recordedWords[slug] ?? `word-${slug}.wav`],
+}));
+words.push(...introWords);
+
 const phrases = [
-  { hanzi: '你好！', pinyin: 'Nǐ hǎo!', thai: 'สวัสดี!', icon: '👋', color: 'peach', audio: ['hello'] },
-  { hanzi: '我叫小明。', pinyin: 'Wǒ jiào Xiǎomíng.', thai: 'ฉันชื่อเสี่ยวหมิง', icon: '🙋', color: 'lilac', audio: ['me', 'name', 'xiao-part', 'ming2'] },
-  { hanzi: '我喜欢黄色。', pinyin: 'Wǒ xǐhuan huángsè.', thai: 'ฉันชอบสีเหลือง', icon: '💛', color: 'sun', audio: ['wo2', 'like', 'yellow'] },
-  { hanzi: '我是泰国人。', pinyin: 'Wǒ shì Tàiguó rén.', thai: 'ฉันเป็นคนไทย', icon: '🇹🇭', color: 'mint', audio: ['me', 'be', 'tai4', 'guo2', 'person'] },
-];
+  ['ชื่อ', '你好，我叫___。', '你好，我叫小明。', 'Nǐ hǎo, wǒ jiào Xiǎomíng.', 'สวัสดี ฉันชื่อเสี่ยวหมิง', '👋', 'peach', 'name'],
+  ['อายุ', '我___岁。', '我五岁。', 'Wǒ wǔ suì.', 'ฉันอายุห้าขวบ', '🎂', 'sun', 'age'],
+  ['โรงเรียน', '我来自___。', '我来自阳光幼儿园。', "Wǒ láizì Yángguāng Yòu'éryuán.", 'ฉันมาจากโรงเรียนอนุบาลแสงแดด', '🏫', 'lilac', 'school'],
+  ['สิ่งที่ชอบ', '我喜欢___。', '我喜欢画画。', 'Wǒ xǐhuan huàhuà.', 'ฉันชอบวาดรูป', '🎨', 'peach', 'like'],
+  ['สิ่งที่ไม่ชอบ', '我不喜欢___。', '我不喜欢辣的东西。', 'Wǒ bù xǐhuan là de dōngxi.', 'ฉันไม่ชอบของเผ็ด', '🌶️', 'sun', 'dislike'],
+  ['ที่บ้านมีกี่คน', '我家有___口人。', '我家有四口人。', 'Wǒ jiā yǒu sì kǒu rén.', 'ครอบครัวฉันมีสี่คน', '🏠', 'mint', 'family-size'],
+  ['ที่บ้านมีใครบ้าง', '我家有___。', '我家有爸爸、妈妈、妹妹和我。', 'Wǒ jiā yǒu bàba, māma, mèimei hé wǒ.', 'ที่บ้านมีพ่อ แม่ น้องสาว และฉัน', '👪', 'mint', 'family-members'],
+  ['เป็นคนประเทศอะไร', '我是___人。', '我是泰国人。', 'Wǒ shì Tàiguó rén.', 'ฉันเป็นคนไทย', '🇹🇭', 'lilac', 'nationality'],
+  ['มาจากที่ไหน', '我来自___。', '我来自曼谷。', 'Wǒ láizì Màngǔ.', 'ฉันมาจากกรุงเทพฯ', '📍', 'peach', 'hometown'],
+].map(([label, template, hanzi, pinyin, thai, icon, color, slug]) => ({
+  label, template, hanzi, pinyin, thai, icon, color, audio: [`intro-${slug}.wav`],
+}));
+
+const initials = [
+  ['b', 'bō', 'bo1', 'โป'], ['p', 'pō', 'po1', 'โพ'], ['m', 'mō', 'mo1', 'โม'], ['f', 'fó', 'fo2', 'โฟ'],
+  ['d', 'dē', 'de1', 'เตอ'], ['t', 'tē', 'te1', 'เทอ'], ['n', 'nē', 'ne1', 'เนอ'], ['l', 'lē', 'le1', 'เลอ'],
+  ['g', 'gē', 'ge1', 'เกอ'], ['k', 'kē', 'ke1', 'เคอ'], ['h', 'hē', 'he1', 'เฮอ'],
+  ['j', 'jī', 'ji1', 'จี'], ['q', 'qī', 'qi1', 'ชี'], ['x', 'xī', 'xi1', 'ซี'],
+  ['zh', 'zhī', 'zhi1', 'จรือ'], ['ch', 'chī', 'chi1', 'ชรือ'], ['sh', 'shī', 'shi1', 'ซรือ'], ['r', 'rī', 'ri1', 'รือ'],
+  ['z', 'zī', 'zi1', 'จือ'], ['c', 'cī', 'ci1', 'ชือ'], ['s', 'sī', 'si1', 'ซือ'], ['y', 'yī', 'yi1', 'อี'], ['w', 'wū', 'wu1', 'อู'],
+].map(([label, pinyin, clip, thai]) => ({ label, pinyin, clip, thai }));
 
 const phonics = {
   initials: {
-    title: 'เสียงพยัญชนะ', description: 'กดการ์ดเพื่อฟังเสียงต้นพยางค์', question: 'พยางค์นี้ขึ้นต้นด้วยตัวไหน?',
-    color: 'lilac', limit: 5,
-    cards: [
-      ['b', 'bā', 'ba1'], ['p', 'pā', 'pa1'], ['m', 'mā', 'ma1'], ['f', 'fā', 'fa1'],
-      ['d', 'dā', 'da1'], ['t', 'tā', 'ta1'], ['n', 'nā', 'na1'], ['l', 'lā', 'la1'],
-    ].map(([label, pinyin, clip]) => ({ label, pinyin, clip })),
+    title: 'เสียงพยัญชนะ', description: 'แตะฟังเสียงอ่านพินอินทั้ง 23 ตัว แล้วลองพูดตาม', question: 'เสียงนี้ตรงกับพินอินตัวไหน?',
+    color: 'lilac', cards: initials,
   },
   tones: {
-    title: 'เสียงวรรณยุกต์', description: 'ลองฟัง ma 4 แบบ แล้วสังเกตว่าเสียงขึ้นหรือลง', question: 'เมื่อกี้ได้ยินเสียงที่เท่าไหร่?',
-    color: 'mint', limit: 4,
+    title: 'เสียงวรรณยุกต์', description: 'แตะที่เครื่องหมายเพื่อฟัง ma ทั้ง 4 เสียง', question: 'เสียงที่ได้ยินใช้เครื่องหมายไหน?',
+    color: 'mint',
     cards: [
-      ['1', 'mā', 'ma1', 'สูงคงที่'], ['2', 'má', 'ma2', 'ไต่ขึ้น'],
-      ['3', 'mǎ', 'ma3', 'ต่ำแล้วขึ้น'], ['4', 'mà', 'ma4', 'ตกลงเร็ว'],
-    ].map(([label, pinyin, clip, hint]) => ({ label, pinyin, clip, hint })),
+      ['1', 'mā', 'ma1', 'ˉ'], ['2', 'má', 'ma2', 'ˊ'],
+      ['3', 'mǎ', 'ma3', 'ˇ'], ['4', 'mà', 'ma4', 'ˋ'],
+    ].map(([label, pinyin, clip, mark]) => ({ label, pinyin, clip, mark })),
   },
 };
 
@@ -70,7 +137,8 @@ function playSound(clips, button, onFinished) {
   soundStatus.hidden = true;
 
   function playClip(index) {
-    const name = `${clips[index]}.mp3`;
+    const clip = clips[index];
+    const name = clip.includes('.') ? clip : `${clip}.mp3`;
     audioPlayer.src = globalThis.embeddedAudio?.[name] ?? `audio/${name}`;
     audioPlayer.onended = () => {
       if (request !== audioRequest) return;
@@ -106,7 +174,7 @@ function flashSound() {
 function renderWords() {
   activity.innerHTML = `${header('การ์ดคำศัพท์', 'แตะการ์ดเพื่อฟัง แล้วลองพูดตาม')}
     <div class="filters" role="group" aria-label="หมวดคำศัพท์">
-      ${[['all', 'ทั้งหมด'], ['people', 'ตัวฉันและคนรอบตัว'], ['colors', 'สี']].map(([key, name]) =>
+      ${wordGroups.map(([key, name]) =>
         `<button class="filter" type="button" data-filter="${key}" aria-pressed="${wordGroup === key}">${name}</button>`).join('')}
     </div><div class="card-grid" id="word-grid"></div>`;
   renderWordCards();
@@ -126,18 +194,23 @@ function renderPhonics(mode) {
   const lesson = phonics[mode];
   const start = `<a class="button primary" href="#${mode}-game" data-go="${mode}-game"><span aria-hidden="true">▶</span> เล่นเกมฟังเสียง</a>`;
   activity.innerHTML = `${header(lesson.title, lesson.description, start)}<div class="card-grid">
-    ${lesson.cards.map((card, index) => `<button type="button" class="flashcard phonics-card ${lesson.color}" data-phonics="${index}">
-      ${flashSound()}<span class="letter">${card.label}</span><span class="pinyin" lang="zh-Latn">${card.pinyin}</span>
-      ${card.hint ? `<span class="meaning">${card.hint}</span>` : ''}</button>`).join('')}
-    </div>`;
+    ${lesson.cards.map((card, index) => `<button type="button" class="flashcard phonics-card ${lesson.color}" data-phonics="${index}" ${card.mark ? `aria-label="ฟังวรรณยุกต์เสียงที่ ${card.label} ${card.pinyin}"` : ''}>
+      ${flashSound()}<span class="${card.mark ? 'tone-mark' : 'letter'}">${card.mark ?? card.label}</span>
+      <span class="pinyin" lang="zh-Latn">${card.pinyin}</span>
+      ${card.thai ? `<span class="meaning">${card.thai}</span>` : ''}</button>`).join('')}
+    </div>${mode === 'initials' ? '<p class="phonics-note">คำอ่านไทยใช้ช่วยจำ ลองฟังเสียงจีนในแต่ละการ์ดด้วยนะ</p>' : ''}`;
 }
 
 function renderPhrases() {
-  activity.innerHTML = `${header('แนะนำตัว', 'แตะประโยคแล้วพูดตาม ลองเปลี่ยนชื่อและสีเป็นของตัวเองนะ')}
-    <div class="phrase-list">${phrases.map((phrase, index) => `<button type="button" class="phrase ${phrase.color}" data-phrase="${index}">
-      <span class="phrase-icon" aria-hidden="true">${phrase.icon}</span><span class="phrase-text">
-      <span class="hanzi" lang="zh-CN">${phrase.hanzi}</span><span class="pinyin" lang="zh-Latn">${phrase.pinyin}</span>
-      <span class="meaning">${phrase.thai}</span></span><span class="phrase-play" aria-hidden="true">🔊</span></button>`).join('')}</div>`;
+  const wordsLink = '<a class="button plain" href="#words" data-go="words" data-word-group="intro">คำศัพท์แนะนำตัว</a>';
+  activity.innerHTML = `${header('แนะนำตัว', 'ฟังตัวอย่าง แล้วลองพูดโดยเติมข้อมูลของตัวเองในช่องว่าง', wordsLink)}
+    <div class="phrase-list">${phrases.map((phrase, index) => `<article class="phrase-card ${phrase.color}">
+      <h2 class="phrase-heading"><span class="phrase-icon" aria-hidden="true">${phrase.icon}</span>${phrase.label}</h2>
+      <p class="hanzi phrase-template" lang="zh-CN">${phrase.template.replace('___', '<span class="phrase-blank">___</span>')}</p>
+      <button type="button" class="phrase" data-phrase="${index}">
+        <span class="phrase-text"><span class="hanzi" lang="zh-CN">${phrase.hanzi}</span><span class="pinyin" lang="zh-Latn">${phrase.pinyin}</span>
+        <span class="meaning">${phrase.thai}</span></span><span class="phrase-play"><span aria-hidden="true">🔊</span> ฟังตัวอย่าง</span>
+      </button></article>`).join('')}</div>`;
 }
 
 function shuffled(items) {
@@ -150,8 +223,8 @@ function shuffled(items) {
 }
 
 function startGame(mode) {
-  const { cards, limit } = phonics[mode];
-  const rounds = shuffled(cards).slice(0, limit).map(correct => ({
+  const { cards } = phonics[mode];
+  const rounds = shuffled(cards).map(correct => ({
     correct,
     choices: mode === 'tones' ? cards : shuffled([correct, ...shuffled(cards.filter(card => card !== correct)).slice(0, 3)]),
   }));
@@ -185,7 +258,8 @@ function renderRound() {
     <p class="listen-label" id="listen-label">แตะเพื่อฟัง</p></div>
     <p class="question" id="question">${phonics[mode].question}</p>
     <div class="answers" role="group" aria-labelledby="question">${round.choices.map(card =>
-      `<button type="button" class="answer" data-answer="${card.label}" disabled><b>${card.label}</b>${card.hint ? `<span>${card.hint}</span>` : ''}</button>`).join('')}</div>
+      `<button type="button" class="answer" data-answer="${card.label}" ${card.mark ? `aria-label="วรรณยุกต์เสียงที่ ${card.label}"` : ''} disabled>
+        <b class="${card.mark ? 'tone-mark' : ''}">${card.mark ?? card.label}</b></button>`).join('')}</div>
     <div class="quiz-footer"><p class="feedback" id="feedback" aria-live="polite">ฟังเสียงก่อนนะ</p>
     <button type="button" class="button primary" data-next hidden>${index + 1 === rounds.length ? 'ดูดาวที่ได้' : 'ข้อต่อไป'}</button></div>`;
 }
@@ -220,7 +294,7 @@ function chooseAnswer(button) {
   button.classList.add('is-right');
   for (const answer of document.querySelectorAll('.answer')) answer.disabled = true;
   feedback.className = 'feedback right';
-  const label = game.mode === 'tones' ? `เสียงที่ ${correct.label}` : correct.label;
+  const label = correct.mark ?? correct.label;
   feedback.textContent = `ถูกแล้ว! ${correct.pinyin} คือ ${label}`;
   document.querySelector('#score').textContent = `⭐ ${game.index + 1} ดาว`;
   document.querySelector('#progress').value = game.index + 1;
@@ -264,6 +338,7 @@ document.addEventListener('click', event => {
   if (link && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && event.button === 0) {
     event.preventDefault();
     const target = link.dataset.go;
+    if (link.dataset.wordGroup) wordGroup = link.dataset.wordGroup;
     if (target !== route) history.pushState(null, '', `#${target}`);
     showRoute(target, { focus: true, play: true });
     return;

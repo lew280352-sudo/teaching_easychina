@@ -98,13 +98,19 @@ h1, h2, p { margin: 0; }
 .phonics-card { justify-content: center; min-height: 145px; gap: 3px; }
 .phonics-card .letter { font-size: 2.45rem; line-height: 1.05; font-weight: 900; }
 .phonics-card .meaning { margin-top: 4px; }
-.phrase-list { display: grid; gap: 14px; }
-.phrase { display: grid; grid-template-columns: 54px 1fr auto; align-items: center; text-align: left; gap: 14px; width: 100%; min-height: 100px; padding: 14px 19px; color: var(--ink); background: var(--card); border: 1px solid var(--card-border); border-radius: 20px; }
+.tone-mark, .answer b.tone-mark { display: grid; place-items: center; height: 52px; font: 800 3.75rem/.82 'Arial', sans-serif; }
+.phonics-note { color: var(--muted); margin-top: 18px; }
+.phrase-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.phrase-card { display: flex; flex-direction: column; gap: 10px; padding: 13px; background: var(--card); border: 1px solid var(--card-border); border-radius: 20px; }
+.phrase-heading { display: flex; align-items: center; gap: 9px; font-size: 1.14rem; font-weight: 900; }
+.phrase-template { padding-inline: 5px; font-size: clamp(1.38rem, 3.2vw, 1.85rem); }
+.phrase-blank { color: var(--green); letter-spacing: .08em; }
+.phrase { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; text-align: left; gap: 7px 12px; width: 100%; flex: 1; min-height: 94px; padding: 10px 12px; color: var(--ink); background: #fffdf7; border: 1px solid var(--card-border); border-radius: 14px; }
 .phrase:hover { border-color: #85a998; }
-.phrase-icon { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 16px; background: var(--icon); font-size: 1.72rem; }
-.phrase-text { display: grid; gap: 2px; }
-.phrase .hanzi { font-size: clamp(1.45rem, 4vw, 2.02rem); }
-.phrase-play { font-size: 1.52rem; }
+.phrase-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; background: var(--icon); font-size: 1.2rem; }
+.phrase-text { display: grid; gap: 2px; min-width: 0; }
+.phrase .hanzi { font-size: clamp(1.17rem, 3vw, 1.55rem); }
+.phrase-play { padding: 4px 8px; border-radius: 8px; background: #e8f4eb; color: var(--green); white-space: nowrap; font-weight: 800; font-size: .9rem; }
 
 .quiz-header { align-items: center; }
 .quiz-header .button { margin-bottom: 3px; }
@@ -124,7 +130,6 @@ h1, h2, p { margin: 0; }
 .answers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
 .answer { min-width: 0; min-height: 69px; padding: 8px 4px; display: grid; justify-items: center; align-content: center; gap: 1px; border: 2px solid #dfd5f1; border-radius: 15px; background: #f0ebfa; color: #312450; font-weight: 900; line-height: 1.15; }
 .answer b { font-size: 2rem; }
-.answer span { font-size: .9rem; }
 .answer:hover:not(:disabled) { background: #e4d7fb; border-color: #9a76c8; }
 .answer.is-wrong { border-color: #c7775c; background: #ffe8dd; color: #843b27; }
 .answer.is-right { border-color: #419065; background: #dcf3df; color: #174d32; }
@@ -183,9 +188,7 @@ h1, h2, p { margin: 0; }
   .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .flashcard { min-height: 155px; }
   .phonics-card { min-height: 130px; }
-  .phrase { grid-template-columns: 38px 1fr auto; gap: 8px; padding: 9px; }
-  .phrase-icon { width: 37px; height: 37px; font-size: 1.2rem; }
-  .phrase-play { font-size: 1.05rem; }
+  .phrase-list { grid-template-columns: 1fr; }
   .quiz { border-radius: 19px; }
   .quiz-footer { align-items: flex-start; flex-direction: column; }
   .quiz-footer .button { align-self: flex-end; }
