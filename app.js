@@ -3,6 +3,7 @@
 const wordGroups = [
   ['all', 'ทั้งหมด'], ['people', 'ตัวฉัน'], ['intro', 'แนะนำตัว'],
   ['family', 'ครอบครัว'], ['likes', 'สิ่งที่ชอบ'], ['numbers', 'ตัวเลข'], ['colors', 'สี'],
+  ['nature', 'ธรรมชาติ (1)'],
 ];
 
 const words = [
@@ -71,6 +72,15 @@ const introWords = [
 }));
 words.push(...introWords);
 
+words.push(
+  { hanzi: '日', pinyin: 'rì', thai: 'ดวงอาทิตย์', icon: '☀️', color: 'sun', audio: ['ri4'], group: 'nature' },
+  { hanzi: '月', pinyin: 'yuè', thai: 'ดวงจันทร์', icon: '🌙', color: 'lilac', audio: ['yue4'], group: 'nature' },
+  { hanzi: '天', pinyin: 'tiān', thai: 'ท้องฟ้า', icon: '⛅', color: 'mint', audio: ['tian1'], group: 'nature' },
+  { hanzi: '雨', pinyin: 'yǔ', thai: 'ฝน', icon: '🌧️', color: 'lilac', audio: ['yu3'], group: 'nature' },
+  { hanzi: '水', pinyin: 'shuǐ', thai: 'น้ำ', icon: '💧', color: 'mint', audio: ['shui3'], group: 'nature' },
+  { hanzi: '火', pinyin: 'huǒ', thai: 'ไฟ', icon: '🔥', color: 'peach', audio: ['huo3'], group: 'nature' },
+);
+
 const phrases = [
   ['ชื่อ', '你好，我叫___。', '你好，我叫小明。', 'Nǐ hǎo, wǒ jiào Xiǎomíng.', 'สวัสดี ฉันชื่อเสี่ยวหมิง', '👋', 'peach', 'name'],
   ['อายุ', '我___岁。', '我五岁。', 'Wǒ wǔ suì.', 'ฉันอายุห้าขวบ', '🎂', 'sun', 'age'],
@@ -114,7 +124,7 @@ const activity = document.querySelector('#activity');
 const soundStatus = document.querySelector('#sound-status');
 const audioPlayer = new Audio();
 const navigation = [...document.querySelectorAll('.main-nav a')];
-const routes = new Set(['home', 'words', 'initials', 'tones', 'introduce', 'initials-game', 'tones-game']);
+const routes = new Set(['home', 'words', 'nature', 'initials', 'tones', 'introduce', 'initials-game', 'tones-game']);
 let playingButton;
 let audioRequest = 0;
 let route;
@@ -180,9 +190,16 @@ function renderWords() {
   renderWordCards();
 }
 
-function renderWordCards() {
+function renderNature() {
+  const allWordsLink = '<a class="button plain" href="#words" data-go="words" data-word-group="all">ดูคำศัพท์ทั้งหมด</a>';
+  activity.innerHTML = `${header('บทที่ 7 ธรรมชาติ (1)', 'แตะการ์ดเพื่อฟัง แล้วลองพูดตาม', allWordsLink)}
+    <div class="card-grid" id="word-grid"></div>`;
+  renderWordCards('nature');
+}
+
+function renderWordCards(group = wordGroup) {
   document.querySelector('#word-grid').innerHTML = words.map((word, index) => {
-    if (wordGroup !== 'all' && word.group !== wordGroup) return '';
+    if (group !== 'all' && word.group !== group) return '';
     const visual = word.swatch ? `<span class="swatch" style="background:${word.swatch}" aria-hidden="true"></span>` : `<span class="flash-visual" aria-hidden="true">${word.icon}</span>`;
     return `<button type="button" class="flashcard ${word.color}" data-word="${index}">
       ${flashSound()}${visual}<span class="hanzi" lang="zh-CN">${word.hanzi}</span>
@@ -310,12 +327,13 @@ function showRoute(target, { focus = false, play = false } = {}) {
   route = target;
   home.hidden = route !== 'home';
   activity.hidden = route === 'home';
-  const lesson = route.replace(/-game$/, '');
+  const lesson = route === 'nature' ? 'words' : route.replace(/-game$/, '');
   for (const link of navigation) {
     if (link.dataset.go === lesson) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
   if (route === 'words') renderWords();
+  if (route === 'nature') renderNature();
   if (route === 'introduce') renderPhrases();
   if (route in phonics) renderPhonics(route);
   if (route.endsWith('-game')) {

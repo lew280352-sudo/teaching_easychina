@@ -6,5 +6,6 @@
 
 - [ฝึกแนะนำตัว](https://lew280352-sudo.github.io/teaching_easychina/#introduce)
 - [เปิดการ์ดคำศัพท์](https://lew280352-sudo.github.io/teaching_easychina/#words)
+- [บทที่ 7 ธรรมชาติ (1)](https://lew280352-sudo.github.io/teaching_easychina/#nature)
 - [ฝึกพยัญชนะพินอิน](https://lew280352-sudo.github.io/teaching_easychina/#initials)
 - [ฝึกวรรณยุกต์](https://lew280352-sudo.github.io/teaching_easychina/#tones)
