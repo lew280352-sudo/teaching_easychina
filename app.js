@@ -119,12 +119,19 @@ const phonics = {
   },
 };
 
+const vocabularyGameModes = new Map([
+  ['words', 'สุ่มจากการ์ดคำศัพท์'], ['all', 'สุ่มทั้งหมด'], ...wordGroups.slice(1),
+]);
+const vocabularyRoundLimit = 10;
 const home = document.querySelector('#home');
 const activity = document.querySelector('#activity');
 const soundStatus = document.querySelector('#sound-status');
 const audioPlayer = new Audio();
 const navigation = [...document.querySelectorAll('.main-nav a')];
-const routes = new Set(['home', 'words', 'nature', 'initials', 'tones', 'introduce', 'initials-game', 'tones-game']);
+const routes = new Set([
+  'home', 'words', 'nature', 'initials', 'tones', 'introduce', 'listen', 'initials-game', 'tones-game',
+  ...Array.from(vocabularyGameModes.keys(), mode => `listen/${mode}`),
+]);
 let playingButton;
 let audioRequest = 0;
 let route;
@@ -197,19 +204,24 @@ function renderNature() {
   renderWordCards('nature');
 }
 
+function wordVisual(word) {
+  return word.swatch
+    ? `<span class="swatch" style="background:${word.swatch}" aria-hidden="true"></span>`
+    : `<span class="flash-visual" aria-hidden="true">${word.icon}</span>`;
+}
+
 function renderWordCards(group = wordGroup) {
   document.querySelector('#word-grid').innerHTML = words.map((word, index) => {
     if (group !== 'all' && word.group !== group) return '';
-    const visual = word.swatch ? `<span class="swatch" style="background:${word.swatch}" aria-hidden="true"></span>` : `<span class="flash-visual" aria-hidden="true">${word.icon}</span>`;
     return `<button type="button" class="flashcard ${word.color}" data-word="${index}">
-      ${flashSound()}${visual}<span class="hanzi" lang="zh-CN">${word.hanzi}</span>
+      ${flashSound()}${wordVisual(word)}<span class="hanzi" lang="zh-CN">${word.hanzi}</span>
       <span class="pinyin" lang="zh-Latn">${word.pinyin}</span><span class="meaning">${word.thai}</span></button>`;
   }).join('');
 }
 
 function renderPhonics(mode) {
   const lesson = phonics[mode];
-  const start = `<a class="button primary" href="#${mode}-game" data-go="${mode}-game"><span aria-hidden="true">▶</span> เล่นเกมฟังเสียง</a>`;
+  const start = `<a class="button primary" href="#${mode}-game" data-go="${mode}-game"><span aria-hidden="true">▶</span> เล่นเกม${lesson.title}</a>`;
   activity.innerHTML = `${header(lesson.title, lesson.description, start)}<div class="card-grid">
     ${lesson.cards.map((card, index) => `<button type="button" class="flashcard phonics-card ${lesson.color}" data-phonics="${index}" ${card.mark ? `aria-label="ฟังวรรณยุกต์เสียงที่ ${card.label} ${card.pinyin}"` : ''}>
       ${flashSound()}<span class="${card.mark ? 'tone-mark' : 'letter'}">${card.mark ?? card.label}</span>
@@ -230,6 +242,24 @@ function renderPhrases() {
       </button></article>`).join('')}</div>`;
 }
 
+function renderListeningMenu() {
+  activity.innerHTML = `${header('เล่นเกมฟังเสียง', 'เลือกหมวดที่อยากฟัง หรือให้เกมสุ่มให้')}
+    <div class="listen-modes">
+      <a class="lesson-card sun" href="#listen/words" data-go="listen/words"><span class="lesson-icon" aria-hidden="true">🍎</span><strong>${vocabularyGameModes.get('words')}</strong><span>ฟังคำศัพท์คละหมวด</span></a>
+      <a class="lesson-card mint" href="#listen/all" data-go="listen/all"><span class="lesson-icon" aria-hidden="true">🎲</span><strong>${vocabularyGameModes.get('all')}</strong><span>คำศัพท์ พยัญชนะ และวรรณยุกต์</span></a>
+    </div>
+    <section class="listen-topics" aria-labelledby="listen-word-topics">
+      <h2 class="practice-title" id="listen-word-topics">หมวดคำศัพท์</h2>
+      <div class="filters">${wordGroups.slice(1).map(([mode, title]) =>
+        `<a class="button plain" href="#listen/${mode}" data-go="listen/${mode}">${title}</a>`).join('')}</div>
+    </section>
+    <section class="listen-topics" aria-labelledby="listen-pinyin-topics">
+      <h2 class="practice-title" id="listen-pinyin-topics">พินอิน</h2>
+      <div class="filters">${Object.entries(phonics).map(([mode, lesson]) =>
+        `<a class="button plain" href="#${mode}-game" data-go="${mode}-game">${lesson.title}</a>`).join('')}</div>
+    </section>`;
+}
+
 function shuffled(items) {
   const copy = [...items];
   for (let index = copy.length - 1; index > 0; index -= 1) {
@@ -239,21 +269,50 @@ function shuffled(items) {
   return copy;
 }
 
-function startGame(mode) {
-  const { cards } = phonics[mode];
-  const rounds = shuffled(cards).map(correct => ({
-    correct,
-    choices: mode === 'tones' ? cards : shuffled([correct, ...shuffled(cards.filter(card => card !== correct)).slice(0, 3)]),
+function makeRounds(cards, type, limit = cards.length) {
+  return shuffled(cards).slice(0, limit).map(correct => ({
+    type, correct,
+    choices: type === 'tones' ? cards : shuffled([correct, ...shuffled(cards.filter(card => card !== correct)).slice(0, 3)]),
   }));
+}
+
+function startGame(mode) {
+  let rounds;
+  if (mode in phonics) {
+    rounds = makeRounds(phonics[mode].cards, mode);
+  } else if (mode === 'all') {
+    rounds = shuffled([
+      ...makeRounds(words, 'words', vocabularyRoundLimit - 4),
+      ...makeRounds(phonics.initials.cards, 'initials', 2),
+      ...makeRounds(phonics.tones.cards, 'tones', 2),
+    ]);
+  } else {
+    const cards = mode === 'words' ? words : words.filter(word => word.group === mode);
+    rounds = makeRounds(cards, 'words', vocabularyRoundLimit);
+  }
   game = { mode, rounds, index: 0, solved: false };
   renderGame();
 }
 
+const chooseModeLink = '<a class="button plain" href="#listen" data-go="listen">เลือกหมวด</a>';
+
 function renderGame() {
-  const lesson = phonics[game.mode];
-  const review = `<a class="button plain" href="#${game.mode}" data-go="${game.mode}">ฟังตัวอย่าง</a>`;
-  activity.innerHTML = `${header(`เกม${lesson.title}`, 'ฟังเสียง แล้วแตะคำตอบที่ได้ยิน', review, 'quiz-header')}<div class="quiz" id="quiz"></div>`;
+  const { mode } = game;
+  const lesson = phonics[mode];
+  const title = lesson ? `เกม${lesson.title}` : vocabularyGameModes.get(mode);
+  const review = lesson ? `<a class="button plain" href="#${mode}" data-go="${mode}">ฟังตัวอย่าง</a>` : '';
+  const actions = `<div class="quiz-actions">${review}${chooseModeLink}</div>`;
+  activity.innerHTML = `${header(title, 'ฟังเสียง แล้วแตะคำตอบที่ได้ยิน', actions, 'quiz-header')}<div class="quiz" id="quiz"></div>`;
   renderRound();
+}
+
+function renderAnswer(card, index, isWord) {
+  if (isWord) {
+    return `<button type="button" class="answer word-answer" data-answer="${index}" disabled>
+      ${wordVisual(card)}<b class="hanzi" lang="zh-CN">${card.hanzi}</b><span class="meaning">${card.thai}</span></button>`;
+  }
+  return `<button type="button" class="answer" data-answer="${index}" ${card.mark ? `aria-label="วรรณยุกต์เสียงที่ ${card.label}"` : ''} disabled>
+    <b class="${card.mark ? 'tone-mark' : ''}">${card.mark ?? card.label}</b></button>`;
 }
 
 function renderRound() {
@@ -261,22 +320,26 @@ function renderRound() {
   const round = rounds[index];
   const quiz = document.querySelector('#quiz');
   if (!round) {
+    const otherPhonics = mode === 'initials' ? 'tones' : 'initials';
+    const nextMode = mode in phonics
+      ? `<a class="button plain" href="#${otherPhonics}" data-go="${otherPhonics}">${mode === 'initials' ? 'ลองวรรณยุกต์' : 'ลองพยัญชนะ'}</a>`
+      : chooseModeLink;
     quiz.innerHTML = `<div class="result"><span class="result-icon" aria-hidden="true">🌟</span>
       <h2 id="result-title" tabindex="-1">เก่งมาก เล่นครบแล้ว!</h2><p>เก็บได้ ${rounds.length} ดาว</p>
       <button type="button" class="button primary" data-restart>เล่นอีกครั้ง</button>
-      <a class="button plain" href="#${mode === 'initials' ? 'tones' : 'initials'}" data-go="${mode === 'initials' ? 'tones' : 'initials'}">${mode === 'initials' ? 'ลองวรรณยุกต์' : 'ลองพยัญชนะ'}</a></div>`;
+      ${nextMode}</div>`;
     document.querySelector('#result-title').focus();
     return;
   }
   game.solved = false;
+  const isWord = round.type === 'words';
+  const question = isWord ? 'ได้ยินคำไหน?' : phonics[round.type].question;
   quiz.innerHTML = `<div class="quiz-meta"><span>ข้อ ${index + 1} / ${rounds.length}</span><span class="score" id="score">⭐ ${index} ดาว</span></div>
     <progress class="progress" id="progress" value="${index}" max="${rounds.length}" aria-label="จำนวนข้อที่ตอบแล้ว"></progress>
     <div class="listen-area"><button type="button" class="listen-button" data-listen aria-label="ฟังเสียงโจทย์"><span aria-hidden="true">🔊</span></button>
     <p class="listen-label" id="listen-label">แตะเพื่อฟัง</p></div>
-    <p class="question" id="question">${phonics[mode].question}</p>
-    <div class="answers" role="group" aria-labelledby="question">${round.choices.map(card =>
-      `<button type="button" class="answer" data-answer="${card.label}" ${card.mark ? `aria-label="วรรณยุกต์เสียงที่ ${card.label}"` : ''} disabled>
-        <b class="${card.mark ? 'tone-mark' : ''}">${card.mark ?? card.label}</b></button>`).join('')}</div>
+    <p class="question" id="question">${question}</p>
+    <div class="answers${isWord ? ' word-answers' : ''}" role="group" aria-labelledby="question">${round.choices.map((card, index) => renderAnswer(card, index, isWord)).join('')}</div>
     <div class="quiz-footer"><p class="feedback" id="feedback" aria-live="polite">ฟังเสียงก่อนนะ</p>
     <button type="button" class="button primary" data-next hidden>${index + 1 === rounds.length ? 'ดูดาวที่ได้' : 'ข้อต่อไป'}</button></div>`;
 }
@@ -284,7 +347,7 @@ function renderRound() {
 function listenToRound() {
   const { correct } = game.rounds[game.index];
   const button = document.querySelector('[data-listen]');
-  playSound([correct.clip], button, () => {
+  playSound(correct.audio ?? [correct.clip], button, () => {
     document.querySelector('#listen-label').textContent = 'ฟังอีกครั้ง';
     if (game.solved) return;
     const answers = document.querySelectorAll('.answer:not(.is-wrong)');
@@ -296,9 +359,9 @@ function listenToRound() {
 
 function chooseAnswer(button) {
   if (game.solved || button.disabled) return;
-  const { correct } = game.rounds[game.index];
+  const { correct, choices, type } = game.rounds[game.index];
   const feedback = document.querySelector('#feedback');
-  if (button.dataset.answer !== correct.label) {
+  if (choices[Number(button.dataset.answer)] !== correct) {
     button.classList.add('is-wrong');
     button.disabled = true;
     feedback.className = 'feedback wrong';
@@ -311,8 +374,9 @@ function chooseAnswer(button) {
   button.classList.add('is-right');
   for (const answer of document.querySelectorAll('.answer')) answer.disabled = true;
   feedback.className = 'feedback right';
-  const label = correct.mark ?? correct.label;
-  feedback.textContent = `ถูกแล้ว! ${correct.pinyin} คือ ${label}`;
+  feedback.textContent = type === 'words'
+    ? `ถูกแล้ว! ${correct.hanzi} (${correct.pinyin}) แปลว่า ${correct.thai}`
+    : `ถูกแล้ว! ${correct.pinyin} คือ ${correct.mark ?? correct.label}`;
   document.querySelector('#score').textContent = `⭐ ${game.index + 1} ดาว`;
   document.querySelector('#progress').value = game.index + 1;
   const next = document.querySelector('[data-next]');
@@ -334,10 +398,12 @@ function showRoute(target, { focus = false, play = false } = {}) {
   }
   if (route === 'words') renderWords();
   if (route === 'nature') renderNature();
+  if (route === 'listen') renderListeningMenu();
   if (route === 'introduce') renderPhrases();
   if (route in phonics) renderPhonics(route);
-  if (route.endsWith('-game')) {
-    startGame(lesson);
+  const gameMode = route.startsWith('listen/') ? route.slice('listen/'.length) : route.endsWith('-game') ? lesson : null;
+  if (gameMode) {
+    startGame(gameMode);
     if (play) listenToRound();
   }
   if (focus) {
