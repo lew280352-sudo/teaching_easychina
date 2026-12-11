@@ -135,7 +135,12 @@ const phonics = {
 const wordTopics = wordGroups.slice(1).map(([key]) => key);
 const topicNames = new Map(wordGroups);
 const picked = { listen: [], match: [] };
-const gameRoundLimit = 20;
+const sizeOptions = ['10', '20', '30', '40'];
+const defaultSize = '20';
+const roundSizes = {
+  listen: { choice: defaultSize, custom: '' },
+  match: { choice: defaultSize, custom: '' },
+};
 const cardRevealSeconds = 2;
 const cardTimers = new Map();
 const wordGroupIcons = { people: '🙋', intro: '👋', family: '🏠', likes: '💛', numbers: '🔢', colors: '🎨', lesson5: '🧍', lesson6: '✋', nature: '🌿', initials: '🔤', tones: '🎵' };
@@ -194,11 +199,30 @@ function playSound(clips, button, onFinished) {
   playClip(0);
 }
 
-function header(title, description, action = '', cssClass = '') {
-  return `<div class="activity-header ${cssClass}"><div>
-    <a class="back" href="#home" data-go="home">⌂ หน้าหลัก</a>
-    <h1 id="activity-title" tabindex="-1">${title}</h1><p>${description}</p>
-    </div>${action}</div>`;
+const lessonArt = {
+  listen: ['panda', '听', 'tīng'],
+  match: ['red-panda', '配对', 'pèiduì'],
+  words: ['bunny', '卡片', 'kǎpiàn'],
+  initials: ['panda', '声母', 'shēngmǔ'],
+  tones: ['bunny', '声调', 'shēngdiào'],
+  introduce: ['red-panda', '你好', 'nǐ hǎo'],
+};
+
+function lessonBanner(title, kind) {
+  const [mascot, hanzi, pinyin] = lessonArt[kind];
+  return `<header class="picker-banner banner-${mascot}">
+    <a href="#home" data-go="home"><span aria-hidden="true">‹</span> หน้าหลัก</a>
+    <h1 class="listen-title" id="activity-title" tabindex="-1">${title}</h1>
+    <div class="picker-art">
+      <span class="word-bubble"><strong lang="zh-CN">${hanzi}</strong><span lang="zh-Latn">${pinyin}</span></span>
+      <img src="${mascot}.webp" width="180" height="180" alt="">
+    </div>
+  </header>`;
+}
+
+function header(title, description, action = '') {
+  return `${lessonBanner(title, chapters.has(route) ? 'words' : route)}
+    <div class="activity-header"><p>${description}</p>${action}</div>`;
 }
 
 function flashSound() {
@@ -223,7 +247,7 @@ function renderWords(group = wordGroup) {
       ${wordGroups.map(([key, name]) =>
         `<button class="filter" type="button" data-filter="${key}" aria-pressed="${group === key}">${name}</button>`).join('')}
     </div>`;
-  const hint = `แตะเพื่อฟังและดูความหมาย การ์ดจะพลิกกลับเองใน ${cardRevealSeconds} วินาที หรือแตะอีกครั้งเพื่อพลิกกลับทันที`;
+  const hint = `แตะเพื่อฟังและดูความหมาย การ์ดจะพลิกกลับเองใน ${cardRevealSeconds} วินาที`;
   activity.innerHTML = `${header(chapter ?? 'การ์ดคำศัพท์', hint, controls)}
     ${filters}<div class="card-grid" id="word-grid"></div><div id="word-extra"></div>`;
   renderWordCards(group);
@@ -359,45 +383,81 @@ function renderPicker(kind) {
       <input type="checkbox" data-topic value="${key}" ${picked[kind].includes(key) ? 'checked' : ''}>
     </label>`;
   };
+  const size = roundSizes[kind];
   activity.innerHTML = `<div class="game-picker">
-    <a class="back" href="#home" data-go="home">⌂ หน้าหลัก</a>
-    <h1 class="listen-title" id="activity-title" tabindex="-1">${listening ? 'เล่นเกมฟังเสียง' : 'เล่นเกมจับคู่'}</h1>
-    <p class="listen-intro">ติ๊กได้หลายหมวด แล้วสุ่มเล่นสูงสุด ${gameRoundLimit} ${unit}ต่อรอบ</p>
-    <div class="pick-shortcuts">
-      <button type="button" class="filter" data-preset="all">เลือกทั้งหมด</button>
-      ${listening ? '<button type="button" class="filter" data-preset="words">เฉพาะคำศัพท์</button>' : ''}
-      <button type="button" class="filter" data-preset="chapters">บทที่ 5–7</button>
-      <button type="button" class="pick-clear" data-preset="none">ล้างที่เลือก</button>
-    </div>
-    <div class="topic-panels">
-      <section class="topic-panel vocabulary-topics" aria-labelledby="word-topics">
-        <h2 id="word-topics">คำศัพท์</h2>
-        <div class="topic-grid">${wordTopics.map(tile).join('')}</div>
+    ${lessonBanner(listening ? 'เล่นเกมฟังเสียง' : 'เล่นเกมจับคู่', kind)}
+    <div class="picker-layout">
+      <section class="topic-panel" aria-labelledby="choose-topics">
+        <div class="picker-heading">
+          <h2 id="choose-topics"><b aria-hidden="true">1</b>เลือกหมวด</h2>
+          <button type="button" class="pick-clear" data-preset="none">
+            <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v6h6M3.5 11a8.5 8.5 0 1 1 2 7"/></svg>
+            ล้างที่เลือก
+          </button>
+        </div>
+        <div class="pick-shortcuts">
+          <button type="button" class="filter" data-preset="all">เลือกทั้งหมด</button>
+          ${listening ? '<button type="button" class="filter" data-preset="words">เฉพาะคำศัพท์</button>' : ''}
+          <button type="button" class="filter" data-preset="chapters">บทที่ 5–7</button>
+        </div>
+        <div class="topic-grid" role="group" aria-label="หมวดคำศัพท์">${wordTopics.map(tile).join('')}</div>
+        ${listening ? `<div class="phonics-topics">
+          <h3>พินอิน</h3>
+          <div class="topic-grid">${Object.keys(phonics).map(tile).join('')}</div>
+        </div>` : ''}
       </section>
-      ${listening ? `<section class="topic-panel phonics-topics" aria-labelledby="pinyin-topics">
-        <h2 id="pinyin-topics">พินอิน</h2>
-        <div class="topic-grid">${Object.keys(phonics).map(tile).join('')}</div>
-      </section>` : ''}
-    </div>
-    <div class="pick-footer">
-      <span id="pick-summary" role="status"></span>
-      <button type="button" class="button primary" id="pick-start" disabled>เริ่มสุ่ม</button>
+      <section class="size-panel" aria-labelledby="round-title">
+        <h2 id="round-title"><b aria-hidden="true">2</b>จำนวน${unit}</h2>
+        <div class="size-options" role="group" aria-labelledby="round-title">
+          ${[...sizeOptions, 'all', 'custom'].map(value => `<button type="button" data-size="${value}" aria-pressed="${size.choice === value}">${value === 'all' ? 'ทั้งหมด' : value === 'custom' ? 'กำหนดเอง' : value}</button>`).join('')}
+        </div>
+        <label id="custom-field" ${size.choice === 'custom' ? '' : 'hidden'}>
+          <span>ระบุจำนวน${unit}</span>
+          <input id="custom-count" type="number" inputmode="numeric" min="1" step="1" value="${size.custom}" placeholder="เช่น 15" aria-describedby="pick-summary">
+        </label>
+        <div class="pick-footer">
+          <span id="pick-summary" role="status"></span>
+          <button type="button" class="button primary" id="pick-start" disabled>เริ่มสุ่ม</button>
+        </div>
+      </section>
     </div>
   </div>`;
   updatePicker(kind);
 }
 
+function availableCount(groups) {
+  return selectedWords(groups).length + groups.reduce((n, key) => n + (phonics[key]?.cards.length ?? 0), 0);
+}
+
+function requestedSize(kind) {
+  const { choice, custom } = roundSizes[kind];
+  if (choice === 'all') return Infinity;
+  if (choice !== 'custom') return Number(choice);
+  return /^\d+$/.test(custom) && Number.isSafeInteger(Number(custom)) ? Number(custom) : 0;
+}
+
 function updatePicker(kind) {
   const groups = picked[kind];
-  const total = selectedWords(groups).length + groups.reduce((n, key) => n + (phonics[key]?.cards.length ?? 0), 0);
+  const total = availableCount(groups);
   const unit = kind === 'listen' ? 'ข้อ' : 'คู่';
   const start = document.querySelector('#pick-start');
-  start.disabled = !total;
-  start.textContent = total ? `เริ่มสุ่ม ${Math.min(total, gameRoundLimit)} ${unit}` : 'เริ่มสุ่ม';
+  const requested = requestedSize(kind);
+  const count = Math.min(requested, total);
+  const { choice } = roundSizes[kind];
+  const custom = choice === 'custom';
+  document.querySelector('#custom-field').hidden = !custom;
+  document.querySelector('#custom-count').setAttribute('aria-invalid', custom && !requested);
+  for (const option of document.querySelectorAll('[data-size]')) {
+    option.setAttribute('aria-pressed', option.dataset.size === choice);
+  }
+  start.disabled = !count;
+  start.textContent = count ? `เริ่มสุ่ม ${count} ${unit}` : 'เริ่มสุ่ม';
   let mode = groups.join(',');
-  document.querySelector('#pick-summary').textContent = total
-    ? `เลือก ${groups.length} หมวด · มี ${total} ${unit}`
-    : 'เลือกอย่างน้อย 1 หมวด';
+  const summary = document.querySelector('#pick-summary');
+  summary.textContent = !requested ? 'ใส่จำนวนเต็มตั้งแต่ 1 ขึ้นไป'
+    : !total ? 'เลือกอย่างน้อย 1 หมวด'
+    : requested > total && choice !== 'all' ? `เล่นครบทั้ง ${total} ${unit}ที่มี`
+    : `เลือก ${groups.length} หมวด · มี ${total} ${unit}`;
   document.querySelector('.pick-clear').disabled = !total;
   for (const chip of document.querySelectorAll('.pick-shortcuts .filter')) {
     const preset = expandTopics(kind, chip.dataset.preset);
@@ -405,8 +465,15 @@ function updatePicker(kind) {
     chip.setAttribute('aria-pressed', selected);
     if (selected) mode = chip.dataset.preset;
   }
-  start.dataset.go = total ? `${kind}/${mode}` : '';
+  const suffix = choice === defaultSize ? '' : `?n=${custom ? requested : choice}`;
+  start.dataset.go = count ? `${kind}/${mode}${suffix}` : '';
 }
+
+document.addEventListener('input', event => {
+  if (event.target.id !== 'custom-count') return;
+  roundSizes[route].custom = event.target.value;
+  updatePicker(route);
+});
 
 function syncPicker(preset) {
   const keys = preset === 'none' ? [] : preset && expandTopics(route, preset);
@@ -429,26 +496,38 @@ function shuffled(items) {
   return copy;
 }
 
-function sampleWords(groups, pool, limit) {
-  const shuffledPool = shuffled(pool);
-  if (shuffledPool.length <= limit) return shuffledPool;
-  // Include each selected vocabulary topic and count shared cards only once.
-  const sample = new Set();
-  for (const group of groups) {
-    const card = shuffledPool.find(word => belongsToGroup(word, group));
-    if (card) sample.add(card);
+// Give each chosen topic a turn first. For short games, randomize which topics get a spot.
+function drawQuestions(groups, limit) {
+  const pool = selectedWords(groups);
+  const initials = groups.includes('initials') ? phonics.initials.cards : [];
+  const tones = groups.includes('tones') ? phonics.tones.cards : [];
+  const selected = new Set();
+  const add = cards => {
+    for (const card of cards) {
+      if (selected.size >= limit) break;
+      selected.add(card);
+    }
+  };
+  for (const key of shuffled(groups)) {
+    if (selected.size >= limit) break;
+    const cards = phonics[key]?.cards ?? groupWords(key);
+    const first = shuffled(cards).find(card => !selected.has(card));
+    if (first) selected.add(first);
   }
-  for (const card of shuffledPool) {
-    if (sample.size >= limit) break;
-    sample.add(card);
+  // Reserve about one fifth for each sound type, then fill unused spots without repeats.
+  for (const cards of shuffled([tones, initials])) {
+    const quota = Math.ceil(limit / 5) - cards.filter(card => selected.has(card)).length;
+    add(shuffled(cards.filter(card => !selected.has(card))).slice(0, quota));
   }
-  return shuffled(sample);
+  add(shuffled(pool));
+  add(shuffled([...initials, ...tones]));
+  return shuffled(selected);
 }
 
 function startMatching(group) {
   const groups = expandTopics('match', group);
   picked.match = groups;
-  const deck = sampleWords(groups, selectedWords(groups), gameRoundLimit);
+  const deck = drawQuestions(groups, requestedSize('match'));
   const title = topicTitle(group);
   matching = { group, deck, matched: 0, selected: null };
   activity.innerHTML = `<div class="quiz-screen">
@@ -540,7 +619,7 @@ function choosePair(button) {
   }
 }
 
-function makeRounds(cards, type, sample = shuffled(cards).slice(0, gameRoundLimit)) {
+function makeRounds(cards, type, sample) {
   return sample.map(correct => ({
     type, correct,
     choices: type === 'tones' ? cards : shuffled([correct, ...shuffled(cards.filter(card => card !== correct)).slice(0, 3)]),
@@ -550,18 +629,11 @@ function makeRounds(cards, type, sample = shuffled(cards).slice(0, gameRoundLimi
 function startGame(mode) {
   const groups = expandTopics('listen', mode);
   picked.listen = groups;
-  const pool = selectedWords(groups);
-  // Keep four spots per selected sound type, then fill any spare spots with initials.
-  const tones = groups.includes('tones') ? phonics.tones.cards : [];
-  const consonants = groups.includes('initials') ? phonics.initials.cards : [];
-  const wordLimit = gameRoundLimit - tones.length - Math.min(4, consonants.length);
-  const sample = sampleWords(groups, pool, wordLimit);
-  const initialLimit = gameRoundLimit - sample.length - tones.length;
-  const rounds = shuffled([
-    ...makeRounds(pool, 'words', sample),
-    ...makeRounds(consonants, 'initials', shuffled(consonants).slice(0, initialLimit)),
-    ...makeRounds(tones, 'tones'),
-  ]);
+  const limit = route.endsWith('-game') ? Number(defaultSize) : requestedSize('listen');
+  const sample = new Set(drawQuestions(groups, limit));
+  const categories = [['words', selectedWords(groups)], ...Object.entries(phonics).map(([key, lesson]) => [key, lesson.cards])];
+  const rounds = shuffled(categories.flatMap(([type, cards]) =>
+    makeRounds(cards, type, cards.filter(card => sample.has(card)))));
   game = { mode, rounds, index: 0, solved: false };
   renderGame();
 }
@@ -599,7 +671,7 @@ function renderRound() {
     const nextMode = mode in phonics
       ? `<a class="button plain" href="#${otherPhonics}" data-go="${otherPhonics}">${mode === 'initials' ? 'ลองวรรณยุกต์' : 'ลองพยัญชนะ'}</a>`
       : '<a class="button plain" href="#listen" data-go="listen">เปลี่ยนหมวด</a>';
-    quiz.innerHTML = `<div class="result"><span class="result-icon" aria-hidden="true">🌟</span>
+    quiz.innerHTML = `<div class="result"><img class="result-mascot" src="bunny.webp" width="128" height="128" alt=""><strong lang="zh-CN">真棒！</strong>
       <h2 id="result-title" tabindex="-1">เก่งมาก เล่นครบแล้ว!</h2><p>เก็บได้ ${rounds.length} ดาว</p>
       <button type="button" class="button primary" data-restart>เล่นอีกครั้ง</button>
       ${nextMode}</div>`;
@@ -676,10 +748,20 @@ function showRoute(target, { focus = false, play = false } = {}) {
   if (route === 'words') renderWords();
   if (chapters.has(route)) renderWords(route);
   if (route === 'match' || route === 'listen') renderPicker(route);
-  if (route.startsWith('match/')) startMatching(route.slice('match/'.length));
+  const [path, size = defaultSize] = route.split('?n=');
+  if (path.startsWith('match/') || path.startsWith('listen/')) {
+    const kind = path.split('/')[0];
+    const config = roundSizes[kind];
+    if (size === 'all' || sizeOptions.includes(size)) config.choice = size;
+    else {
+      config.choice = 'custom';
+      config.custom = size;
+    }
+  }
+  if (path.startsWith('match/')) startMatching(path.slice('match/'.length));
   if (route === 'introduce') renderPhrases();
   if (route in phonics) renderPhonics(route);
-  const gameMode = route.startsWith('listen/') ? route.slice('listen/'.length) : route.endsWith('-game') ? lesson : null;
+  const gameMode = path.startsWith('listen/') ? path.slice('listen/'.length) : route.endsWith('-game') ? lesson : null;
   if (gameMode) {
     startGame(gameMode);
     if (play) listenToRound();
@@ -692,8 +774,13 @@ function showRoute(target, { focus = false, play = false } = {}) {
 
 function readRoute() {
   const target = location.hash.slice(1);
-  if (routes.has(target)) return target;
-  const [kind, mode, extra] = target.split('/');
+  const [path, size, rest] = target.split('?n=');
+  if (size !== undefined) {
+    if (rest !== undefined || !/^(listen|match)\//.test(path)) return 'home';
+    if (size !== 'all' && (!/^[1-9]\d*$/.test(size) || !Number.isSafeInteger(Number(size)))) return 'home';
+  }
+  if (routes.has(path)) return target;
+  const [kind, mode, extra] = path.split('/');
   if ((kind === 'listen' || kind === 'match') && mode && extra === undefined) {
     const groups = mode.split(',');
     const allowed = gameTopics(kind);
@@ -718,7 +805,11 @@ document.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
   const data = button.dataset;
-  if (data.preset) {
+  if (data.size) {
+    roundSizes[route].choice = data.size;
+    updatePicker(route);
+    if (data.size === 'custom') document.querySelector('#custom-count').focus();
+  } else if (data.preset) {
     syncPicker(data.preset);
   } else if (data.filter) {
     stopSound();
