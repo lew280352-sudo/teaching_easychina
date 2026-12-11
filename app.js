@@ -136,6 +136,8 @@ const vocabularyGameModes = new Map([
   ['words', 'สุ่มจากการ์ดคำศัพท์'], ['all', 'สุ่มทั้งหมด'], ...wordGroups.slice(1),
 ]);
 const gameRoundLimit = 20;
+const cardRevealSeconds = 4;
+const cardTimers = new Map();
 const wordGroupIcons = { people: '🙋', intro: '👋', family: '🏠', likes: '💛', numbers: '🔢', colors: '🎨', lesson5: '🧍', lesson6: '✋', nature: '🌿' };
 const home = document.querySelector('#home');
 const activity = document.querySelector('#activity');
@@ -222,7 +224,8 @@ function renderWords(group = wordGroup) {
       ${wordGroups.map(([key, name]) =>
         `<button class="filter" type="button" data-filter="${key}" aria-pressed="${group === key}">${name}</button>`).join('')}
     </div>`;
-  activity.innerHTML = `${header(chapter ?? 'การ์ดคำศัพท์', 'แตะเพื่อฟังและพลิกดูความหมาย แตะอีกครั้งเพื่อพลิกกลับ', controls)}
+  const hint = `แตะเพื่อฟังและดูความหมาย การ์ดจะพลิกกลับเองใน ${cardRevealSeconds} วินาที หรือแตะอีกครั้งเพื่อพลิกกลับทันที`;
+  activity.innerHTML = `${header(chapter ?? 'การ์ดคำศัพท์', hint, controls)}
     ${filters}<div class="card-grid" id="word-grid"></div><div id="word-extra"></div>`;
   renderWordCards(group);
 }
@@ -233,14 +236,19 @@ function wordVisual(word) {
     : `<span class="flash-visual" aria-hidden="true">${word.icon}</span>`;
 }
 
+function wordReading(word) {
+  return `<span class="hanzi" lang="zh-CN">${word.hanzi}</span><span class="pinyin" lang="zh-Latn">${word.pinyin}</span>`;
+}
+
 function renderWordCards(group = wordGroup) {
+  clearCardTimers();
   document.querySelector('#word-grid').innerHTML = words.map((word, index) => {
     if (!belongsToGroup(word, group)) return '';
     const oracle = word.oracle ? `<span class="oracle"><img src="oracle/${word.oracle}.svg" width="42" height="42" alt="รูปอักษรโบราณของ ${word.hanzi}">อักษรโบราณ</span>` : '';
     return `<button type="button" class="flashcard word-card ${word.color}" data-word="${index}" aria-pressed="false">
       <span class="card-turn">
         <span class="card-face card-front" aria-hidden="false">${flashSound()}
-          <span class="hanzi" lang="zh-CN">${word.hanzi}</span><span class="pinyin" lang="zh-Latn">${word.pinyin}</span>
+          ${wordReading(word)}
         </span>
         <span class="card-face card-back" aria-hidden="true">
           <span class="word-pictures">${wordVisual(word)}${oracle}</span>
@@ -268,11 +276,30 @@ function lessonFiveDialogue() {
   </details>`;
 }
 
-function flipWordCard(button) {
-  const flipped = button.getAttribute('aria-pressed') !== 'true';
+function clearCardTimers() {
+  for (const timer of cardTimers.values()) clearTimeout(timer);
+  cardTimers.clear();
+}
+
+function setCardFace(button, flipped) {
   button.setAttribute('aria-pressed', flipped);
   button.querySelector('.card-front').setAttribute('aria-hidden', flipped);
   button.querySelector('.card-back').setAttribute('aria-hidden', !flipped);
+}
+
+function flipWordCard(button) {
+  const flipped = button.getAttribute('aria-pressed') !== 'true';
+  setCardFace(button, flipped);
+  if (flipped) {
+    const timer = setTimeout(() => {
+      cardTimers.delete(button);
+      setCardFace(button, false);
+    }, cardRevealSeconds * 1000);
+    cardTimers.set(button, timer);
+  } else {
+    clearTimeout(cardTimers.get(button));
+    cardTimers.delete(button);
+  }
   playSound(words[button.dataset.word].audio, button);
 }
 
@@ -405,7 +432,7 @@ function renderMatchBoard() {
   const column = (side, label, ids) => `<div class="pair-column" role="group" aria-label="${label}">
     <strong>${label}</strong>
     ${ids.map(id => `<button type="button" class="pair-choice" data-pair="${id}" data-side="${side}" aria-pressed="false">
-      ${side === 'hanzi' ? `<span lang="zh-CN" class="hanzi">${deck[id].hanzi}</span>` : deck[id].thai}
+      ${side === 'hanzi' ? wordReading(deck[id]) : deck[id].thai}
     </button>`).join('')}
   </div>`;
   document.querySelector('#match-board').innerHTML = `<div class="quiz-meta">
@@ -593,6 +620,7 @@ function chooseAnswer(button) {
 
 function showRoute(target, { focus = false, play = false } = {}) {
   if (target === route) return;
+  clearCardTimers();
   stopSound();
   soundStatus.hidden = true;
   route = target;
