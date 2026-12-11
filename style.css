@@ -48,7 +48,11 @@ body:has(#activity:not([hidden]) .quiz-screen) .garden-edges { --content-width: 
   .garden-edges { display: none; }
 }
 @media (max-width: 760px) {
-  .garden-end { background-position: 22% bottom; }
+  .garden-end {
+    min-height: 159px;
+    background: url('garden.svg') 18% calc(100% - 39px) / 760px auto no-repeat,
+      linear-gradient(transparent calc(100% - 40px), #8ed4c9 calc(100% - 40px));
+  }
 }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { font: inherit; }
@@ -108,20 +112,20 @@ h1, h2, p { margin: 0; }
 .spark-one { bottom: 23%; left: 9%; font-size: 2.2rem; transform: rotate(-15deg); }
 .spark-two { bottom: 38%; right: 9%; font-size: 1.6rem; transform: rotate(15deg); }
 
-.lessons { margin: 34px 0 43px; }
+.lessons { margin: 34px 0 24px; }
 .lessons h2 { font-size: clamp(1.45rem, 3vw, 2rem); font-weight: 900; line-height: 1.35; letter-spacing: -.035em; }
 .lesson-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 17px; }
 .lesson-card { min-height: 153px; border: 1px solid var(--card-border); background: var(--card); border-radius: 22px; padding: 15px 17px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; box-shadow: 0 4px 0 var(--card-border); transition: transform .18s; }
 .lesson-card:hover { transform: translateY(-4px); }
 .sun { --card: #fff1ca; --card-border: #eedaa4; --icon: #ffe4a0; }
-#activity { max-width: 960px; margin: 30px auto 24px; }
+.lilac { --card: #eeeafa; --card-border: #ded4f3; --icon: #e2d5ff; }
 .mint { --card: #e0f4e9; --card-border: #c7e8d8; --icon: #c3ebd8; }
 .peach { --card: #fce8de; --card-border: #efd2c2; --icon: #fbd8c5; }
 .lesson-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 5px; border-radius: 14px; background: var(--icon); font-size: 1.52rem; }
 .lesson-card strong { font-size: clamp(1.08rem, 2vw, 1.27rem); font-weight: 900; }
 .lesson-card > span:last-child { color: #465850; font-size: .95rem; font-weight: 650; }
 
-#activity { max-width: 960px; min-height: 65vh; margin: 30px auto 49px; }
+#activity { max-width: 960px; margin: 30px auto 24px; }
 .activity-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin: 18px 0; }
 .back { display: inline-flex; padding: 6px 12px; min-height: 42px; align-items: center; background: #fffdf8; border: 1px solid var(--line); border-radius: 12px; color: var(--green); font-weight: 800; margin-bottom: 12px; }
 .back:hover { background: #eaf6ed; }
