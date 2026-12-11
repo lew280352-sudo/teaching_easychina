@@ -12,7 +12,44 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.55; }
+body { margin: 0; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; isolation: isolate; background: var(--paper); color: var(--ink); line-height: 1.55; }
+
+/* Keep the garden inside the unused gutters, including on narrower quiz pages. */
+.garden-edges {
+  --content-width: 960px;
+  --edge: clamp(0px, (100% - var(--content-width)) / 2 - 12px, min(27vh, 340px));
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(90deg, #ffe9c352, transparent 23%, transparent 77%, #ffe2cc52);
+}
+body:has(#home:not([hidden])) .garden-edges { --content-width: 1120px; }
+body:has(#activity:not([hidden]) .quiz-screen) .garden-edges { --content-width: 760px; }
+.garden-edges svg { display: block; position: absolute; height: auto; overflow: visible; }
+.edge-lanterns { top: 76px; left: 0; width: var(--edge); }
+.edge-plum { top: 77px; right: 0; width: var(--edge); }
+.edge-breeze { left: 0; top: 53%; width: calc(var(--edge) * .68); transform: translateY(-40%); }
+.edge-kite { right: calc(var(--edge) * .09); top: 49%; width: calc(var(--edge) * .8); transform: translateY(-33%); }
+.edge-bamboo { left: 0; bottom: -1px; width: calc(var(--edge) * .85); }
+.edge-cloud { right: -10px; bottom: 19%; width: calc(var(--edge) * .85); }
+.garden-end {
+  display: grid;
+  align-items: end;
+  margin-top: auto;
+  min-height: max(120px, 15.84vw);
+  background: url('garden.svg') center bottom / max(100%, 760px) auto no-repeat;
+}
+@media (max-height: 690px) {
+  .edge-breeze, .edge-kite { top: 56%; width: calc(var(--edge) * .62); }
+}
+@media (max-width: 1040px), (max-height: 440px) {
+  .garden-edges { display: none; }
+}
+@media (max-width: 760px) {
+  .garden-end { background-position: 22% bottom; }
+}
 button, a { -webkit-tap-highlight-color: transparent; }
 button { font: inherit; }
 a { color: inherit; text-decoration: none; }
@@ -77,7 +114,7 @@ h1, h2, p { margin: 0; }
 .lesson-card { min-height: 153px; border: 1px solid var(--card-border); background: var(--card); border-radius: 22px; padding: 15px 17px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; box-shadow: 0 4px 0 var(--card-border); transition: transform .18s; }
 .lesson-card:hover { transform: translateY(-4px); }
 .sun { --card: #fff1ca; --card-border: #eedaa4; --icon: #ffe4a0; }
-.lilac { --card: #eeeafa; --card-border: #ded4f3; --icon: #e2d5ff; }
+#activity { max-width: 960px; margin: 30px auto 24px; }
 .mint { --card: #e0f4e9; --card-border: #c7e8d8; --icon: #c3ebd8; }
 .peach { --card: #fce8de; --card-border: #efd2c2; --icon: #fbd8c5; }
 .lesson-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 5px; border-radius: 14px; background: var(--icon); font-size: 1.52rem; }
@@ -257,7 +294,22 @@ h1, h2, p { margin: 0; }
 .result .button { margin: 18px 3px 0; }
 .sound-status { margin: 15px 0; padding: 10px 16px; border: 1px solid #edcca2; background: #fff0d6; color: #5b3b14; border-radius: 12px; }
 
-.site-footer { padding: 15px 0 22px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 4px 15px; border-top: 1px solid #eae6db; color: #495f56; font-size: .88rem; }
+.site-footer {
+  width: fit-content;
+  max-width: calc(100% - 28px);
+  padding: 12px 23px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: start;
+  gap: 6px 24px;
+  border-radius: 20px 20px 0 0;
+  background: #fffdf5f5;
+  color: #305248;
+  font-size: .88rem;
+}
+.site-footer summary { font-weight: 700; }
+.site-footer .credits { min-width: 0; }
 .credits { max-width: 545px; }
 .credits p { margin-top: 7px; }
 .credits a { text-decoration: underline; }
