@@ -3,8 +3,14 @@
 const wordGroups = [
   ['all', 'ทั้งหมด'], ['people', 'ตัวฉัน'], ['intro', 'แนะนำตัว'],
   ['family', 'ครอบครัว'], ['likes', 'สิ่งที่ชอบ'], ['numbers', 'ตัวเลข'], ['colors', 'สี'],
-  ['nature', 'ธรรมชาติ (1)'],
+  ['lesson5', 'บทที่ 5 คน'], ['lesson6', 'บทที่ 6 อวัยวะ'], ['nature', 'บทที่ 7 ธรรมชาติ (1)'],
 ];
+
+const chapters = new Map([
+  ['lesson5', 'บทที่ 5 ตัวอักษรที่มีความหมายว่าคน'],
+  ['lesson6', 'บทที่ 6 อวัยวะ'],
+  ['nature', 'บทที่ 7 ธรรมชาติ (1)'],
+]);
 
 const words = [
   { hanzi: '你好', pinyin: 'nǐ hǎo', thai: 'สวัสดี', icon: '👋', color: 'peach', audio: ['hello'], group: 'people' },
@@ -12,7 +18,7 @@ const words = [
   { hanzi: '你', pinyin: 'nǐ', thai: 'เธอ / คุณ', icon: '🫵', color: 'mint', audio: ['you'], group: 'people' },
   { hanzi: '喜欢', pinyin: 'xǐhuan', thai: 'ชอบ', icon: '💖', color: 'peach', audio: ['like'], group: 'likes' },
   { hanzi: '家', pinyin: 'jiā', thai: 'บ้าน', icon: '🏠', color: 'sun', audio: ['home'], group: 'family' },
-  { hanzi: '人', pinyin: 'rén', thai: 'คน', icon: '🧍', color: 'mint', audio: ['person'], group: 'intro' },
+  { hanzi: '人', pinyin: 'rén', thai: 'คน', icon: '🧍', color: 'mint', audio: ['person'], group: 'intro', chapter: 'lesson5', oracle: 'ren' },
   { hanzi: '朋友', pinyin: 'péngyou', thai: 'เพื่อน', icon: '🤝', color: 'lilac', audio: ['friend'], group: 'people' },
   { hanzi: '谢谢', pinyin: 'xièxie', thai: 'ขอบคุณ', icon: '🙏', color: 'sun', audio: ['thanks'], group: 'people' },
   { hanzi: '颜色', pinyin: 'yánsè', thai: 'สี', icon: '🎨', color: 'sun', audio: ['color'], group: 'colors' },
@@ -73,6 +79,13 @@ const introWords = [
 words.push(...introWords);
 
 words.push(
+  { hanzi: '子', pinyin: 'zǐ', thai: 'เด็กผู้ชาย', icon: '👦', color: 'sun', audio: ['zi3'], group: 'lesson5', oracle: 'zi' },
+  { hanzi: '男', pinyin: 'nán', thai: 'ผู้ชาย', icon: '👨', color: 'lilac', audio: ['nan2'], group: 'lesson5', oracle: 'nan' },
+  { hanzi: '女', pinyin: 'nǚ', thai: 'ผู้หญิง', icon: '👩', color: 'peach', audio: ['nv3'], group: 'lesson5', oracle: 'nv' },
+  { hanzi: '目', pinyin: 'mù', thai: 'ตา', icon: '👁️', color: 'lilac', audio: ['mu4'], group: 'lesson6' },
+  { hanzi: '耳', pinyin: 'ěr', thai: 'หู', icon: '👂', color: 'sun', audio: ['er3'], group: 'lesson6' },
+  { hanzi: '口', pinyin: 'kǒu', thai: 'ปาก', icon: '👄', color: 'peach', audio: ['kou3'], group: 'lesson6' },
+  { hanzi: '手', pinyin: 'shǒu', thai: 'มือ', icon: '✋', color: 'mint', audio: ['shou3'], group: 'lesson6' },
   { hanzi: '日', pinyin: 'rì', thai: 'ดวงอาทิตย์', icon: '☀️', color: 'sun', audio: ['ri4'], group: 'nature' },
   { hanzi: '月', pinyin: 'yuè', thai: 'ดวงจันทร์', icon: '🌙', color: 'lilac', audio: ['yue4'], group: 'nature' },
   { hanzi: '天', pinyin: 'tiān', thai: 'ท้องฟ้า', icon: '⛅', color: 'mint', audio: ['tian1'], group: 'nature' },
@@ -123,14 +136,15 @@ const vocabularyGameModes = new Map([
   ['words', 'สุ่มจากการ์ดคำศัพท์'], ['all', 'สุ่มทั้งหมด'], ...wordGroups.slice(1),
 ]);
 const gameRoundLimit = 20;
-const wordGroupIcons = { people: '🙋', intro: '👋', family: '🏠', likes: '💛', numbers: '🔢', colors: '🎨', nature: '🌿' };
+const wordGroupIcons = { people: '🙋', intro: '👋', family: '🏠', likes: '💛', numbers: '🔢', colors: '🎨', lesson5: '🧍', lesson6: '✋', nature: '🌿' };
 const home = document.querySelector('#home');
 const activity = document.querySelector('#activity');
 const soundStatus = document.querySelector('#sound-status');
 const audioPlayer = new Audio();
 const navigation = [...document.querySelectorAll('.main-nav a')];
 const routes = new Set([
-  'home', 'words', 'nature', 'initials', 'tones', 'introduce', 'listen', 'initials-game', 'tones-game',
+  'home', 'words', ...chapters.keys(), 'initials', 'tones', 'introduce', 'listen', 'initials-game', 'tones-game',
+  'match', 'match/chapters', ...wordGroups.map(([group]) => `match/${group}`),
   ...Array.from(vocabularyGameModes.keys(), mode => `listen/${mode}`),
 ]);
 let playingButton;
@@ -138,6 +152,7 @@ let audioRequest = 0;
 let route;
 let wordGroup = 'all';
 let game;
+let matching;
 
 function stopSound() {
   audioRequest += 1;
@@ -189,20 +204,27 @@ function flashSound() {
   return '<span class="flash-sound" aria-hidden="true">🔊</span>';
 }
 
-function renderWords() {
-  activity.innerHTML = `${header('การ์ดคำศัพท์', 'แตะการ์ดเพื่อฟัง แล้วลองพูดตาม')}
-    <div class="filters" role="group" aria-label="หมวดคำศัพท์">
-      ${wordGroups.map(([key, name]) =>
-        `<button class="filter" type="button" data-filter="${key}" aria-pressed="${wordGroup === key}">${name}</button>`).join('')}
-    </div><div class="card-grid" id="word-grid"></div>`;
-  renderWordCards();
+function belongsToGroup(word, group) {
+  return group === 'all' || word.group === group || word.chapter === group;
 }
 
-function renderNature() {
-  const allWordsLink = '<a class="button plain" href="#words" data-go="words" data-word-group="all">ดูคำศัพท์ทั้งหมด</a>';
-  activity.innerHTML = `${header('บทที่ 7 ธรรมชาติ (1)', 'แตะการ์ดเพื่อฟัง แล้วลองพูดตาม', allWordsLink)}
-    <div class="card-grid" id="word-grid"></div>`;
-  renderWordCards('nature');
+function groupWords(group) {
+  return words.filter(word => belongsToGroup(word, group));
+}
+
+function renderWords(group = wordGroup) {
+  const chapter = chapters.get(route);
+  const allWords = chapter
+    ? '<a class="button plain" href="#words" data-go="words" data-word-group="all">ดูคำศัพท์ทั้งหมด</a>'
+    : '';
+  const controls = `<div class="word-actions">${allWords}<span id="match-link"></span></div>`;
+  const filters = chapter ? '' : `<div class="filters" role="group" aria-label="หมวดคำศัพท์">
+      ${wordGroups.map(([key, name]) =>
+        `<button class="filter" type="button" data-filter="${key}" aria-pressed="${group === key}">${name}</button>`).join('')}
+    </div>`;
+  activity.innerHTML = `${header(chapter ?? 'การ์ดคำศัพท์', 'แตะเพื่อฟังและพลิกดูความหมาย แตะอีกครั้งเพื่อพลิกกลับ', controls)}
+    ${filters}<div class="card-grid" id="word-grid"></div><div id="word-extra"></div>`;
+  renderWordCards(group);
 }
 
 function wordVisual(word) {
@@ -213,11 +235,45 @@ function wordVisual(word) {
 
 function renderWordCards(group = wordGroup) {
   document.querySelector('#word-grid').innerHTML = words.map((word, index) => {
-    if (group !== 'all' && word.group !== group) return '';
-    return `<button type="button" class="flashcard ${word.color}" data-word="${index}">
-      ${flashSound()}${wordVisual(word)}<span class="hanzi" lang="zh-CN">${word.hanzi}</span>
-      <span class="pinyin" lang="zh-Latn">${word.pinyin}</span><span class="meaning">${word.thai}</span></button>`;
+    if (!belongsToGroup(word, group)) return '';
+    const oracle = word.oracle ? `<span class="oracle"><img src="oracle/${word.oracle}.svg" width="42" height="42" alt="รูปอักษรโบราณของ ${word.hanzi}">อักษรโบราณ</span>` : '';
+    return `<button type="button" class="flashcard word-card ${word.color}" data-word="${index}" aria-pressed="false">
+      <span class="card-turn">
+        <span class="card-face card-front" aria-hidden="false">${flashSound()}
+          <span class="hanzi" lang="zh-CN">${word.hanzi}</span><span class="pinyin" lang="zh-Latn">${word.pinyin}</span>
+        </span>
+        <span class="card-face card-back" aria-hidden="true">
+          <span class="word-pictures">${wordVisual(word)}${oracle}</span>
+          <span class="meaning">${word.thai}</span><span class="reverse-hanzi" lang="zh-CN">${word.hanzi}</span>
+        </span>
+      </span></button>`;
   }).join('');
+  document.querySelector('#match-link').innerHTML = `<a class="button primary" href="#match/${group}" data-go="match/${group}">
+    <span aria-hidden="true">🧩</span> ${group === 'all' ? 'สุ่มจับคู่คำศัพท์' : 'จับคู่คำศัพท์หมวดนี้'}</a>`;
+  document.querySelector('#word-extra').innerHTML = group === 'lesson5' ? lessonFiveDialogue() : '';
+}
+
+function lessonFiveDialogue() {
+  const lines = [
+    ['你好！', 'Nǐ hǎo!', 'สวัสดี'],
+    ['你是男孩还是女孩？', 'Nǐ shì nánhái háishi nǚhái?', 'เธอเป็นเด็กผู้ชายหรือเด็กผู้หญิง'],
+    ['我是男孩。 / 我是女孩。', 'Wǒ shì nánhái. / Wǒ shì nǚhái.', 'ฉันเป็นเด็กผู้ชาย / ฉันเป็นเด็กผู้หญิง'],
+    ['爸爸是男的还是女的？', 'Bàba shì nán de háishi nǚ de?', 'คุณพ่อเป็นผู้ชายหรือผู้หญิง'],
+    ['爸爸是男的。', 'Bàba shì nán de.', 'คุณพ่อเป็นผู้ชาย'],
+    ['妈妈是男的还是女的？', 'Māma shì nán de háishi nǚ de?', 'คุณแม่เป็นผู้ชายหรือผู้หญิง'],
+    ['妈妈是女的。', 'Māma shì nǚ de.', 'คุณแม่เป็นผู้หญิง'],
+  ];
+  return `<details class="dialogue"><summary>ฝึกสนทนา บทที่ 5</summary>
+    ${lines.map(([zh, pinyin, thai]) => `<p><strong lang="zh-CN">${zh}</strong><span lang="zh-Latn">${pinyin}</span><span>${thai}</span></p>`).join('')}
+  </details>`;
+}
+
+function flipWordCard(button) {
+  const flipped = button.getAttribute('aria-pressed') !== 'true';
+  button.setAttribute('aria-pressed', flipped);
+  button.querySelector('.card-front').setAttribute('aria-hidden', flipped);
+  button.querySelector('.card-back').setAttribute('aria-hidden', !flipped);
+  playSound(words[button.dataset.word].audio, button);
 }
 
 function renderPhonics(mode) {
@@ -243,16 +299,16 @@ function renderPhrases() {
       </button></article>`).join('')}</div>`;
 }
 
-function topicLink(route, title, icon, total) {
+function topicLink(route, title, icon, total, unit = 'ข้อ') {
   return `<a class="topic-link" href="#${route}" data-go="${route}">
     <span class="topic-icon" aria-hidden="true">${icon}</span>
-    <span class="topic-text"><strong>${title}</strong><span>${Math.min(total, gameRoundLimit)} ข้อ</span></span>
+    <span class="topic-text"><strong>${title}</strong><span>${Math.min(total, gameRoundLimit)} ${unit}</span></span>
   </a>`;
 }
 
 function renderListeningMenu() {
   const vocabularyTopics = wordGroups.slice(1).map(([mode, title]) => {
-    const total = words.filter(word => word.group === mode).length;
+    const total = groupWords(mode).length;
     return topicLink(`listen/${mode}`, title, wordGroupIcons[mode], total);
   }).join('');
   activity.innerHTML = `<div class="listen-menu">
@@ -296,6 +352,125 @@ function shuffled(items) {
   return copy;
 }
 
+function chapterWords() {
+  return words.filter(word => chapters.has(word.chapter ?? word.group));
+}
+
+function renderMatchMenu() {
+  const topics = wordGroups.slice(1).map(([group, name]) =>
+    topicLink(`match/${group}`, name, wordGroupIcons[group], groupWords(group).length, 'คู่')).join('');
+  activity.innerHTML = `${header('เกมจับคู่', 'จับคู่ตัวจีนกับความหมายภาษาไทย')}
+    <div class="listen-modes">
+      <a class="listen-mode" href="#match/chapters" data-go="match/chapters">
+        <span class="mode-icon" aria-hidden="true">📚</span>
+        <span class="mode-text"><strong>ทบทวนบทที่ 5–7</strong><span>คน อวัยวะ และธรรมชาติ</span></span>
+        <span class="mode-count">${chapterWords().length} คู่</span>
+      </a>
+      <a class="listen-mode mixed-mode" href="#match/all" data-go="match/all">
+        <span class="mode-icon" aria-hidden="true">🎲</span>
+        <span class="mode-text"><strong>สุ่มทุกหมวด</strong><span>จากการ์ดคำศัพท์ทั้งหมด</span></span>
+        <span class="mode-count">${Math.min(words.length, gameRoundLimit)} คู่</span>
+      </a>
+    </div>
+    <section class="topic-panel vocabulary-topics match-topics" aria-labelledby="match-topics">
+      <h2 id="match-topics">เลือกหมวดคำศัพท์</h2><div class="topic-grid">${topics}</div>
+    </section>`;
+}
+
+function startMatching(group) {
+  const pool = group === 'chapters' ? chapterWords() : groupWords(group);
+  const deck = shuffled(pool).slice(0, gameRoundLimit);
+  const title = group === 'chapters' ? 'ทบทวนบทที่ 5–7' : group === 'all' ? 'สุ่มทุกหมวด' : vocabularyGameModes.get(group);
+  matching = { group, deck, matched: 0, selected: null };
+  activity.innerHTML = `<div class="quiz-screen">
+    <div class="quiz-navigation"><a class="back" href="#match" data-go="match"><span aria-hidden="true">‹</span> เลือกหมวด</a></div>
+    <h1 class="listen-title" id="activity-title" tabindex="-1">จับคู่ · ${title}</h1>
+    <div class="quiz" id="match-board"></div>
+  </div>`;
+  renderMatchBoard();
+}
+
+function renderMatchBoard() {
+  stopSound();
+  soundStatus.hidden = true;
+  const { deck, matched } = matching;
+  const remaining = deck.length - matched;
+  // Balance the sets so the last screen never contains just one answer.
+  const size = Math.ceil(remaining / Math.ceil(remaining / 6));
+  const indices = Array.from({ length: size }, (_, index) => matched + index);
+  const translations = shuffled(indices);
+  if (translations.every((id, index) => id === indices[index])) translations.push(translations.shift());
+  matching.setEnd = matched + size;
+  matching.selected = null;
+  const column = (side, label, ids) => `<div class="pair-column" role="group" aria-label="${label}">
+    <strong>${label}</strong>
+    ${ids.map(id => `<button type="button" class="pair-choice" data-pair="${id}" data-side="${side}" aria-pressed="false">
+      ${side === 'hanzi' ? `<span lang="zh-CN" class="hanzi">${deck[id].hanzi}</span>` : deck[id].thai}
+    </button>`).join('')}
+  </div>`;
+  document.querySelector('#match-board').innerHTML = `<div class="quiz-meta">
+      <span>จับคู่แล้ว <strong id="pair-score">${matched}</strong> / ${deck.length} คู่</span>
+      <button type="button" class="filter" data-match-again>เริ่มใหม่</button>
+    </div>
+    <progress class="progress" id="pair-progress" value="${matched}" max="${deck.length}" aria-label="จำนวนคู่ที่จับถูก"></progress>
+    <div class="pair-grid">${column('hanzi', 'ตัวจีน', indices)}${column('thai', 'ความหมาย', translations)}</div>
+    <div class="quiz-footer">
+      <p class="feedback" id="pair-feedback" role="status">เลือกตัวจีนกับความหมายที่ตรงกัน</p>
+      <button class="button primary" type="button" data-next-set hidden>ชุดถัดไป</button>
+    </div>`;
+}
+
+function choosePair(button) {
+  if (button.disabled) return;
+  const feedback = document.querySelector('#pair-feedback');
+  const first = matching.selected;
+  for (const tile of document.querySelectorAll('.pair-choice.is-wrong')) tile.classList.remove('is-wrong');
+  feedback.className = 'feedback';
+  if (first) first.setAttribute('aria-pressed', false);
+  if (first === button) {
+    matching.selected = null;
+    feedback.textContent = 'เลือกตัวจีนกับความหมายที่ตรงกัน';
+    return;
+  }
+  const word = matching.deck[button.dataset.pair];
+  if (button.dataset.side === 'hanzi') playSound(word.audio, button);
+  if (!first || first.dataset.side === button.dataset.side) {
+    matching.selected = button;
+    button.setAttribute('aria-pressed', true);
+    feedback.textContent = button.dataset.side === 'hanzi' ? 'เลือกความหมาย' : 'เลือกตัวจีน';
+    return;
+  }
+  matching.selected = null;
+  if (first.dataset.pair !== button.dataset.pair) {
+    first.classList.add('is-wrong');
+    button.classList.add('is-wrong');
+    feedback.className = 'feedback wrong';
+    feedback.textContent = 'ลองจับคู่ใหม่อีกครั้งนะ';
+    return;
+  }
+  for (const tile of [first, button]) {
+    tile.classList.add('is-right');
+    tile.disabled = true;
+  }
+  matching.matched += 1;
+  document.querySelector('#pair-score').textContent = matching.matched;
+  document.querySelector('#pair-progress').value = matching.matched;
+  feedback.className = 'feedback right';
+  feedback.textContent = `ถูกแล้ว! ${word.hanzi} (${word.pinyin}) แปลว่า ${word.thai}`;
+  if (matching.matched === matching.setEnd) {
+    const next = document.querySelector('[data-next-set]');
+    if (matching.matched === matching.deck.length) {
+      feedback.textContent = `เก่งมาก! จับคู่ครบ ${matching.matched} คู่แล้ว ⭐`;
+      next.removeAttribute('data-next-set');
+      next.setAttribute('data-match-again', '');
+      next.textContent = 'เล่นอีกครั้ง';
+      document.querySelector('.quiz-meta [data-match-again]').hidden = true;
+    }
+    next.hidden = false;
+    next.focus();
+  }
+}
+
 function makeRounds(cards, type, limit = gameRoundLimit) {
   return shuffled(cards).slice(0, limit).map(correct => ({
     type, correct,
@@ -315,7 +490,7 @@ function startGame(mode) {
       ...makeRounds(phonics.tones.cards, 'tones', phonicsRounds),
     ]);
   } else {
-    const cards = mode === 'words' ? words : words.filter(word => word.group === mode);
+    const cards = mode === 'words' ? words : groupWords(mode);
     rounds = makeRounds(cards, 'words');
   }
   game = { mode, rounds, index: 0, solved: false };
@@ -423,13 +598,15 @@ function showRoute(target, { focus = false, play = false } = {}) {
   route = target;
   home.hidden = route !== 'home';
   activity.hidden = route === 'home';
-  const lesson = route === 'nature' ? 'words' : route.replace(/-game$/, '');
+  const lesson = chapters.has(route) ? 'words' : route.replace(/-game$/, '');
   for (const link of navigation) {
     if (link.dataset.go === lesson) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
   if (route === 'words') renderWords();
-  if (route === 'nature') renderNature();
+  if (chapters.has(route)) renderWords(route);
+  if (route === 'match') renderMatchMenu();
+  if (route.startsWith('match/')) startMatching(route.slice('match/'.length));
   if (route === 'listen') renderListeningMenu();
   if (route === 'introduce') renderPhrases();
   if (route in phonics) renderPhonics(route);
@@ -470,7 +647,15 @@ document.addEventListener('click', event => {
     for (const filter of document.querySelectorAll('.filter')) filter.setAttribute('aria-pressed', filter.dataset.filter === wordGroup);
     renderWordCards();
   } else if ('word' in data) {
-    playSound(words[data.word].audio, button);
+    flipWordCard(button);
+  } else if ('pair' in data) {
+    choosePair(button);
+  } else if ('nextSet' in data) {
+    renderMatchBoard();
+    document.querySelector('.pair-choice').focus();
+  } else if ('matchAgain' in data) {
+    startMatching(matching.group);
+    document.querySelector('.pair-choice').focus();
   } else if ('phrase' in data) {
     playSound(phrases[data.phrase].audio, button);
   } else if ('phonics' in data) {
