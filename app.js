@@ -242,13 +242,12 @@ function renderWords(group = wordGroup) {
   const allWords = chapter
     ? '<a class="button plain" href="#words" data-go="words" data-word-group="all">ดูคำศัพท์ทั้งหมด</a>'
     : '';
-  const controls = `<div class="word-actions">${allWords}<span id="match-link"></span></div>`;
   const filters = chapter ? '' : `<div class="filters" role="group" aria-label="หมวดคำศัพท์">
       ${wordGroups.map(([key, name]) =>
         `<button class="filter" type="button" data-filter="${key}" aria-pressed="${group === key}">${name}</button>`).join('')}
     </div>`;
-  const hint = `แตะเพื่อฟังและดูความหมาย การ์ดจะพลิกกลับเองใน ${cardRevealSeconds} วินาที`;
-  activity.innerHTML = `${header(chapter ?? 'การ์ดคำศัพท์', hint, controls)}
+  activity.innerHTML = `${lessonBanner(chapter ?? 'การ์ดคำศัพท์', 'words')}
+    <div class="activity-header word-actions">${allWords}<span id="match-link"></span></div>
     ${filters}<div class="card-grid" id="word-grid"></div><div id="word-extra"></div>`;
   renderWordCards(group);
 }
