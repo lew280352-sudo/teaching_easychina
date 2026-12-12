@@ -666,14 +666,29 @@ function renderRound() {
   const round = rounds[index];
   const quiz = document.querySelector('#quiz');
   if (!round) {
+    const percent = rounds.length ? Math.round(game.score * 100 / rounds.length) : 0;
+    const [mascot, color, message] = percent >= 90
+      ? ['panda', 'sun', 'ยอดเยี่ยมเลย!']
+      : percent >= 70
+        ? ['red-panda', 'mint', 'เก่งมาก!']
+        : ['bunny', 'lilac', 'พยายามอีกนิดนะ!'];
     const otherPhonics = mode === 'initials' ? 'tones' : 'initials';
     const nextMode = mode in phonics
       ? `<a class="button plain" href="#${otherPhonics}" data-go="${otherPhonics}">${mode === 'initials' ? 'ลองวรรณยุกต์' : 'ลองพยัญชนะ'}</a>`
       : '<a class="button plain" href="#listen" data-go="listen">เปลี่ยนหมวด</a>';
-    quiz.innerHTML = `<div class="result"><img class="result-mascot" src="bunny.webp" width="128" height="128" alt=""><strong lang="zh-CN">真棒！</strong>
-      <h2 id="result-title" tabindex="-1">เก่งมาก เล่นครบแล้ว!</h2><p>เก็บได้ ${game.score} ดาว</p>
-      <button type="button" class="button primary" data-restart>เล่นอีกครั้ง</button>
-      ${nextMode}</div>`;
+    quiz.innerHTML = `<div class="result ${color}">
+      <div class="result-celebration">
+        <div class="result-mascot"><img src="${mascot}.webp" width="180" height="180" alt=""></div>
+        <div class="result-bubble">
+          <h2 id="result-title" tabindex="-1">${message}<span class="result-percent">${percent}%</span></h2>
+          <p>ตอบถูก ${game.score} จาก ${rounds.length} ข้อ</p>
+        </div>
+      </div>
+      <div class="result-actions">
+        <button type="button" class="button primary" data-restart>เล่นอีกครั้ง</button>
+        ${nextMode}
+      </div>
+    </div>`;
     document.querySelector('#result-title').focus();
     return;
   }
@@ -688,7 +703,7 @@ function renderRound() {
     <button type="button" class="listen-button" data-listen aria-label="ฟังเสียงโจทย์"><span aria-hidden="true">🔊</span></button></div>
     <div class="answers${isWord ? ' word-answers' : ''}" role="group" aria-labelledby="question">${round.choices.map((card, index) => renderAnswer(card, index, isWord)).join('')}</div>
     <div class="quiz-footer"><p class="feedback" id="feedback" aria-live="polite">ฟังเสียงก่อนนะ</p>
-    <button type="button" class="button primary" data-next hidden>${index + 1 === rounds.length ? 'ดูดาวที่ได้' : 'ข้อต่อไป'}</button></div>`;
+    <button type="button" class="button primary" data-next hidden>${index + 1 === rounds.length ? 'ดูผลคะแนน' : 'ข้อต่อไป'}</button></div>`;
 }
 
 function listenToRound() {

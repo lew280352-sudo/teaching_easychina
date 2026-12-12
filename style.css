@@ -289,13 +289,47 @@ h1, h2, p { margin: 0; }
 .feedback.right { color: #216140; }
 .feedback.wrong { color: #8b3a24; }
 .quiz-footer .button { flex: none; }
-.result { text-align: center; padding-block: 39px; }
-.result-mascot { margin: 0 auto 6px; }
+.result { text-align: center; padding: clamp(12px, 4vw, 32px) 0 14px; }
+.result-celebration { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 20px 26px; }
+.result-mascot {
+  display: grid;
+  place-items: center;
+  width: clamp(112px, 23vw, 182px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--icon) 62%, transparent 63%);
+}
+.result-mascot img { width: 100%; height: auto; }
+.result-bubble {
+  position: relative;
+  padding: 18px clamp(20px, 4vw, 40px);
+  border: 1px solid var(--card-border);
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: 0 4px 0 var(--card-border);
+}
+.result-bubble::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -8px;
+  top: 42%;
+  width: 15px;
+  height: 15px;
+  border: solid var(--card-border);
+  border-width: 0 0 1px 1px;
+  background: var(--card);
+  rotate: 45deg;
+}
 #pair-feedback:has(+ [data-match-again]) { display: flex; align-items: center; gap: 10px; }
 #pair-feedback:has(+ [data-match-again])::before { content: ""; width: 64px; height: 64px; background: url('red-panda.webp') center / contain no-repeat; }
-.result > strong { color: var(--green); font-size: 1.4rem; }
-.result h2 { font-size: clamp(1.7rem, 5vw, 2.6rem); font-weight: 900; margin-bottom: 5px; }
-.result .button { margin: 18px 3px 0; }
+.result h2 { font-size: clamp(1.5rem, 4vw, 2.1rem); font-weight: 900; line-height: 1.2; }
+.result-percent { display: block; color: var(--deep); font-size: clamp(2.75rem, 7vw, 4.6rem); margin: 4px 0 6px; }
+.result-bubble p { font-weight: 750; color: #40574e; }
+.result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 26px; }
+@media (max-width: 540px) {
+  .result-celebration { flex-direction: column; gap: 12px; }
+  .result-bubble::before { inset-inline-start: calc(50% - 7px); top: -8px; border-width: 1px 0 0 1px; }
+}
 .sound-status { margin: 15px 0; padding: 10px 16px; border: 1px solid #edcca2; background: #fff0d6; color: #5b3b14; border-radius: 12px; }
 
 .site-footer {
