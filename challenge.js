@@ -1,6 +1,8 @@
 'use strict';
 
 const challengeTitle = 'แบบทดสอบสุดโหด';
+const challengePartSize = 20;
+const topicPartSize = 10;
 let selectedChallengeTopic = 'start';
 let challenge;
 
@@ -34,13 +36,30 @@ function challengeQuestion({ correct, distractors, ...question }) {
   return { ...question, correct, options: shuffled([correct, ...shuffled(distractors).slice(0, 3)]) };
 }
 
-function vocabularyChallengeQuestion(word, cards, listening) {
-  const value = card => listening ? card.hanzi : card.thai;
+const vocabularyListeningFormats = [
+  { instruction: 'ฟังแล้วเลือกตัวจีนที่ตรงกับเสียง', answer: ['hanzi'], language: 'zh-CN' },
+  { instruction: 'ฟังแล้วเลือกพินอินที่ตรงกับเสียง', answer: ['pinyin'], language: 'zh-Latn' },
+  { instruction: 'ฟังแล้วเลือกความหมาย', answer: ['thai'], language: 'th' },
+  { instruction: 'ฟังแล้วเลือกตัวจีนพร้อมความหมาย', answer: ['hanzi', 'thai'], language: 'th' },
+  { instruction: 'ฟังแล้วเลือกพินอินพร้อมความหมาย', answer: ['pinyin', 'thai'], language: 'th' },
+];
+
+const vocabularyReadingFormats = [
+  { instruction: 'เลือกความหมายของตัวจีนนี้', stem: 'hanzi', stemLanguage: 'zh-CN', answer: ['thai'], language: 'th' },
+  { instruction: 'เลือกตัวจีนที่ตรงกับความหมายนี้', stem: 'thai', stemLanguage: 'th', answer: ['hanzi'], language: 'zh-CN' },
+  { instruction: 'เลือกพินอินของตัวจีนนี้', stem: 'hanzi', stemLanguage: 'zh-CN', answer: ['pinyin'], language: 'zh-Latn' },
+  { instruction: 'เลือกตัวจีนที่อ่านด้วยพินอินนี้', stem: 'pinyin', stemLanguage: 'zh-Latn', answer: ['hanzi'], language: 'zh-CN' },
+  { instruction: 'เลือกความหมายของพินอินนี้', stem: 'pinyin', stemLanguage: 'zh-Latn', answer: ['thai'], language: 'th' },
+];
+
+function vocabularyChallengeQuestion(word, cards, format) {
+  const value = card => format.answer.map(key => card[key]).join(' · ');
   return challengeQuestion({
-    instruction: listening ? 'ฟังแล้วเลือกตัวจีนที่ตรงกับเสียง' : 'เลือกความหมายของคำนี้',
-    stem: listening ? '' : word.hanzi,
-    audio: listening ? word.audio : null,
-    language: listening ? 'zh-CN' : 'th',
+    instruction: format.instruction,
+    stem: format.stem ? word[format.stem] : '',
+    stemLanguage: format.stemLanguage,
+    audio: format.stem ? null : word.audio,
+    language: format.language,
     correct: value(word),
     distractors: cards.filter(card => card !== word).map(value),
     explanation: `${word.hanzi} (${word.pinyin}) แปลว่า ${word.thai}`,
@@ -69,6 +88,18 @@ function readingChallengeQuestion([instruction, stem, correct, a, b, c, explanat
   return challengeQuestion({ instruction, stem, correct, distractors: [a, b, c], explanation, language: /\p{Script=Han}/u.test(correct) ? 'zh-CN' : 'th' });
 }
 
+function phraseChoiceQuestion(phrase, instruction, field, language, listening) {
+  return challengeQuestion({
+    instruction,
+    audio: listening ? phrase.audio : null,
+    stem: listening ? '' : phrase.hanzi,
+    language,
+    correct: phrase[field],
+    distractors: phrases.filter(option => option !== phrase).map(option => option[field]),
+    explanation: `${phrase.hanzi} (${phrase.pinyin}) แปลว่า ${phrase.thai}`,
+  });
+}
+
 function challengeParts(listening, reading) {
   return [
     ...shuffled(listening).map(question => ({ ...question, part: 'listen' })),
@@ -77,25 +108,27 @@ function challengeParts(listening, reading) {
 }
 
 function makeMixedChallenge() {
-  const usedWords = new Set();
-  const topics = shuffled(wordTopics);
-  const wordQuestion = (topic, listening) => {
-    const cards = groupWords(topic);
-    const word = shuffled(cards).find(card => !usedWords.has(card));
-    usedWords.add(word);
-    return vocabularyChallengeQuestion(word, cards, listening);
+  const vocabulary = formats => {
+    const usedWords = new Set();
+    return wordTopics.map(topic => {
+      const cards = groupWords(topic);
+      const word = shuffled(cards).find(card => !usedWords.has(card));
+      usedWords.add(word);
+      return vocabularyChallengeQuestion(word, cards, shuffled(formats)[0]);
+    });
   };
-  const tones = phonics.tones.cards;
+  const phonicsQuestions = makePhonicsChallenge();
+  const dialogueQuestions = makeDialogueChallenge();
   return challengeParts(
     [
-      ...topics.slice(0, 4).map(topic => wordQuestion(topic, true)),
-      phonicsChallengeQuestion(shuffled(initials)[0], initials),
-      phonicsChallengeQuestion(shuffled(tones)[0], tones),
-      ...shuffled(challengeListening).slice(0, 4).map(sentenceChallengeQuestion),
+      ...vocabulary(vocabularyListeningFormats),
+      ...phonicsQuestions.filter(question => question.part === 'listen').slice(0, 5),
+      ...dialogueQuestions.filter(question => question.part === 'listen').slice(0, 6),
     ],
     [
-      ...topics.slice(4).map(topic => wordQuestion(topic, false)),
-      ...shuffled(challengeReading).slice(0, 5).map(readingChallengeQuestion),
+      ...vocabulary(vocabularyReadingFormats),
+      ...phonicsQuestions.filter(question => question.part === 'read').slice(0, 5),
+      ...dialogueQuestions.filter(question => question.part === 'read').slice(0, 6),
     ],
   );
 }
@@ -103,37 +136,53 @@ function makeMixedChallenge() {
 function makePhonicsChallenge() {
   const firstSounds = shuffled(initials);
   const tones = shuffled(phonics.tones.cards);
-  const initialReading = firstSounds.slice(3, 6).map(card => challengeQuestion({
+  const initialCount = challengePartSize - tones.length;
+  const initialReading = shuffled(initials).slice(0, initialCount).map(card => challengeQuestion({
     instruction: 'พินอินนี้ขึ้นต้นด้วยพยัญชนะอะไร?', stem: card.pinyin, stemLanguage: 'zh-Latn', language: 'zh-Latn',
     correct: card.label,
     distractors: initials.filter(option => option !== card).map(option => option.label),
     explanation: `${card.pinyin} ขึ้นต้นด้วย ${card.label}`,
   }));
-  const toneReading = tones.slice(2).map(card => challengeQuestion({
+  const toneReading = tones.map(card => challengeQuestion({
     instruction: 'พินอินนี้เป็นวรรณยุกต์เสียงที่เท่าไร?', stem: card.pinyin, stemLanguage: 'zh-Latn', language: 'th',
     correct: `เสียงที่ ${card.label}`,
     distractors: tones.filter(option => option !== card).map(option => `เสียงที่ ${option.label}`),
     explanation: `${card.pinyin} เป็นวรรณยุกต์เสียงที่ ${card.label}`,
   }));
   return challengeParts(
-    [...firstSounds.slice(0, 3).map(card => phonicsChallengeQuestion(card, initials)), ...tones.slice(0, 2).map(card => phonicsChallengeQuestion(card, tones))],
+    [...firstSounds.slice(0, initialCount).map(card => phonicsChallengeQuestion(card, initials)), ...tones.map(card => phonicsChallengeQuestion(card, tones))],
     [...initialReading, ...toneReading],
+  );
+}
+
+function makeDialogueChallenge() {
+  const sentenceChoice = shuffled(phrases).slice(0, 7).map(phrase =>
+    phraseChoiceQuestion(phrase, 'ฟังแล้วเลือกประโยคจีนที่ได้ยิน', 'hanzi', 'zh-CN', true));
+  const meaningChoice = shuffled(phrases).slice(0, 6).map(phrase =>
+    phraseChoiceQuestion(phrase, 'ฟังแล้วเลือกความหมายของทั้งประโยค', 'thai', 'th', true));
+  const translatedPhrases = phrases.map(phrase =>
+    phraseChoiceQuestion(phrase, 'อ่านแล้วเลือกความหมายของทั้งประโยค', 'thai', 'th', false));
+  return challengeParts(
+    [...shuffled(challengeListening).slice(0, 7).map(sentenceChallengeQuestion), ...sentenceChoice, ...meaningChoice],
+    [...challengeReading.map(readingChallengeQuestion), ...translatedPhrases],
   );
 }
 
 function makeChallengeQuestions(topic = 'start') {
   if (topic === 'start') return makeMixedChallenge();
-  if (topic === 'pinyin') return makePhonicsChallenge();
-  if (topic === 'dialogue') {
-    return challengeParts(
-      shuffled(challengeListening).slice(0, 5).map(sentenceChallengeQuestion),
-      shuffled(challengeReading).slice(0, 5).map(readingChallengeQuestion),
-    );
+  if (topic === 'pinyin' || topic === 'dialogue') {
+    const questions = topic === 'pinyin' ? makePhonicsChallenge() : makeDialogueChallenge();
+    return [
+      ...questions.filter(question => question.part === 'listen').slice(0, topicPartSize),
+      ...questions.filter(question => question.part === 'read').slice(0, topicPartSize),
+    ];
   }
   const cards = groupWords(topic);
+  const sample = formats => shuffled(formats.flatMap(format =>
+    cards.map(word => vocabularyChallengeQuestion(word, cards, format)))).slice(0, topicPartSize);
   return challengeParts(
-    shuffled(cards).slice(0, 5).map(word => vocabularyChallengeQuestion(word, cards, true)),
-    shuffled(cards).slice(0, 5).map(word => vocabularyChallengeQuestion(word, cards, false)),
+    sample(vocabularyListeningFormats),
+    sample(vocabularyReadingFormats),
   );
 }
 
@@ -153,13 +202,13 @@ function challengeTopicInfo(topic) {
 
 function renderChallengeSelection(topic) {
   selectedChallengeTopic = topic;
-  const half = topic === 'start' ? 10 : wordTopics.includes(topic) ? Math.min(5, groupWords(topic).length) : 5;
+  const half = topic === 'start' ? challengePartSize : topicPartSize;
   const name = challengeTopicInfo(topic).title;
   const vocabulary = wordTopics.includes(topic);
-  const listeningDetail = vocabulary ? 'ฟังแล้วเลือกคำศัพท์' :
+  const listeningDetail = vocabulary ? 'ฟังแล้วเลือกตัวจีน พินอิน หรือความหมาย' :
     topic === 'pinyin' ? 'ฟังพยัญชนะและวรรณยุกต์' :
       topic === 'dialogue' ? 'ฟังประโยคแล้วตอบคำถาม' : 'คำศัพท์ พินอิน และประโยค';
-  const readingDetail = vocabulary ? 'อ่านตัวจีนแล้วเลือกความหมาย' :
+  const readingDetail = vocabulary ? 'ทบทวนตัวจีน พินอิน และความหมาย' :
     topic === 'pinyin' ? 'แยกเสียงขึ้นต้นและวรรณยุกต์' : 'แปลคำ เติมคำ และบทสนทนา';
   const partLink = (part, color, title, icon, description) => {
     const path = `challenge/${topic}/${part}`;
