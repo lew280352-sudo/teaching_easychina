@@ -528,7 +528,7 @@ function startMatching(group) {
   picked.match = groups;
   const deck = drawQuestions(groups, requestedSize('match'));
   const title = topicTitle(group);
-  matching = { group, deck, matched: 0, selected: null };
+  matching = { group, deck, matched: 0, attempts: 0, selected: null };
   activity.innerHTML = `<div class="quiz-screen">
     <div class="quiz-navigation"><a class="back" href="#match" data-go="match"><span aria-hidden="true">‹</span> เลือกหมวด</a></div>
     <h1 class="listen-title" id="activity-title" tabindex="-1">จับคู่ · ${title}</h1>
@@ -588,6 +588,7 @@ function choosePair(button) {
     return;
   }
   matching.selected = null;
+  matching.attempts += 1;
   if (first.dataset.pair !== button.dataset.pair) {
     first.classList.add('is-wrong');
     button.classList.add('is-wrong');
@@ -607,15 +608,25 @@ function choosePair(button) {
   if (matching.matched === matching.setEnd) {
     const next = document.querySelector('[data-next-set]');
     if (matching.matched === matching.deck.length) {
-      feedback.textContent = `เก่งมาก! จับคู่ครบ ${matching.matched} คู่แล้ว ⭐`;
-      next.removeAttribute('data-next-set');
-      next.setAttribute('data-match-again', '');
-      next.textContent = 'เล่นอีกครั้ง';
+      feedback.textContent = `จับคู่ครบ ${matching.matched} คู่แล้ว!`;
+      next.textContent = 'ดูผลคะแนน';
       document.querySelector('.quiz-meta [data-match-again]').hidden = true;
     }
     next.hidden = false;
     next.focus();
   }
+}
+
+function renderMatchingResult() {
+  stopSound();
+  const { matched, attempts } = matching;
+  renderGameResult(document.querySelector('#match-board'), {
+    correct: matched,
+    total: attempts,
+    summary: `จับคู่ถูก ${matched} จาก ${attempts} ครั้ง`,
+    replay: 'data-match-again',
+    nextMode: '<a class="button plain" href="#match" data-go="match">เปลี่ยนหมวด</a>',
+  });
 }
 
 function makeRounds(cards, type, sample) {
@@ -661,35 +672,49 @@ function renderAnswer(card, index, isWord) {
     <b class="${card.mark ? 'tone-mark' : ''}">${card.mark ?? card.label}</b></button>`;
 }
 
+function renderGameResult(container, { correct, total, summary, replay, nextMode }) {
+  const percent = total ? Math.round(correct * 100 / total) : 0;
+  const [mascot, color, message] = percent >= 90
+    ? ['panda', 'sun', 'ยอดเยี่ยมเลย!']
+    : percent >= 70
+      ? ['red-panda', 'mint', 'เก่งมาก!']
+      : ['bunny', 'lilac', 'พยายามอีกนิดนะ!'];
+
+  container.innerHTML = `<div class="result ${color}">
+    <div class="result-celebration">
+      <div class="result-confetti" aria-hidden="true">
+        <span>✦</span><span>✧</span><span>✦</span><span>✦</span><span>✧</span><span>✦</span>
+      </div>
+      <div class="result-mascot"><img src="${mascot}.webp" width="220" height="220" alt=""></div>
+      <div class="result-bubble">
+        <h2 id="result-title" tabindex="-1">${message}<span class="result-percent">${percent}%</span></h2>
+        <p>${summary}</p>
+      </div>
+    </div>
+    <div class="result-actions">
+      <button type="button" class="button primary" ${replay}>เล่นอีกครั้ง</button>
+      ${nextMode}
+    </div>
+  </div>`;
+  document.querySelector('#result-title').focus();
+}
+
 function renderRound() {
   const { rounds, index, mode } = game;
   const round = rounds[index];
   const quiz = document.querySelector('#quiz');
   if (!round) {
-    const percent = rounds.length ? Math.round(game.score * 100 / rounds.length) : 0;
-    const [mascot, color, message] = percent >= 90
-      ? ['panda', 'sun', 'ยอดเยี่ยมเลย!']
-      : percent >= 70
-        ? ['red-panda', 'mint', 'เก่งมาก!']
-        : ['bunny', 'lilac', 'พยายามอีกนิดนะ!'];
     const otherPhonics = mode === 'initials' ? 'tones' : 'initials';
     const nextMode = mode in phonics
       ? `<a class="button plain" href="#${otherPhonics}" data-go="${otherPhonics}">${mode === 'initials' ? 'ลองวรรณยุกต์' : 'ลองพยัญชนะ'}</a>`
       : '<a class="button plain" href="#listen" data-go="listen">เปลี่ยนหมวด</a>';
-    quiz.innerHTML = `<div class="result ${color}">
-      <div class="result-celebration">
-        <div class="result-mascot"><img src="${mascot}.webp" width="180" height="180" alt=""></div>
-        <div class="result-bubble">
-          <h2 id="result-title" tabindex="-1">${message}<span class="result-percent">${percent}%</span></h2>
-          <p>ตอบถูก ${game.score} จาก ${rounds.length} ข้อ</p>
-        </div>
-      </div>
-      <div class="result-actions">
-        <button type="button" class="button primary" data-restart>เล่นอีกครั้ง</button>
-        ${nextMode}
-      </div>
-    </div>`;
-    document.querySelector('#result-title').focus();
+    renderGameResult(quiz, {
+      correct: game.score,
+      total: rounds.length,
+      summary: `ตอบถูก ${game.score} จาก ${rounds.length} ข้อ`,
+      replay: 'data-restart',
+      nextMode,
+    });
     return;
   }
   game.answered = false;
@@ -838,8 +863,12 @@ document.addEventListener('click', event => {
   } else if ('pair' in data) {
     choosePair(button);
   } else if ('nextSet' in data) {
-    renderMatchBoard();
-    document.querySelector('.pair-choice').focus();
+    if (matching.matched === matching.deck.length) {
+      renderMatchingResult();
+    } else {
+      renderMatchBoard();
+      document.querySelector('.pair-choice').focus();
+    }
   } else if ('matchAgain' in data) {
     startMatching(matching.group);
     document.querySelector('.pair-choice').focus();
