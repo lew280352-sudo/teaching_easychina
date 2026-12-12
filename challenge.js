@@ -3,7 +3,6 @@
 const challengeTitle = 'แบบทดสอบสุดโหด';
 const challengePartSize = 20;
 const topicPartSize = 10;
-let selectedChallengeTopic = 'start';
 let challenge;
 
 const challengeListening = [
@@ -187,23 +186,22 @@ function makeChallengeQuestions(topic = 'start') {
 }
 
 const challengeTopics = {
-  start: { title: 'ชุดรวม', icon: '🏮' },
-  pinyin: { title: 'พินอิน', icon: '🔤' },
-  dialogue: { title: 'บทสนทนา', icon: '💬' },
+  start: 'ชุดรวม',
+  pinyin: 'พินอิน',
+  dialogue: 'บทสนทนา',
 };
 
 function isChallengeTopic(topic) {
   return Object.hasOwn(challengeTopics, topic) || wordTopics.includes(topic);
 }
 
-function challengeTopicInfo(topic) {
-  return challengeTopics[topic] ?? { title: topicNames.get(topic), icon: wordGroupIcons[topic] };
+function challengeTopicName(topic) {
+  return challengeTopics[topic] ?? topicNames.get(topic);
 }
 
-function renderChallengeSelection(topic) {
-  selectedChallengeTopic = topic;
+function challengeCard(topic) {
   const half = topic === 'start' ? challengePartSize : topicPartSize;
-  const name = challengeTopicInfo(topic).title;
+  const name = challengeTopicName(topic);
   const vocabulary = wordTopics.includes(topic);
   const listeningDetail = vocabulary ? 'ฟังแล้วเลือกตัวจีน พินอิน หรือความหมาย' :
     topic === 'pinyin' ? 'ฟังพยัญชนะและวรรณยุกต์' :
@@ -212,50 +210,40 @@ function renderChallengeSelection(topic) {
     topic === 'pinyin' ? 'แยกเสียงขึ้นต้นและวรรณยุกต์' : 'แปลคำ เติมคำ และบทสนทนา';
   const partLink = (part, color, title, icon, description) => {
     const path = `challenge/${topic}/${part}`;
-    return `<a class="challenge-part ${color}" href="#${path}" data-go="${path}">
+    return `<a class="challenge-part ${color}" href="#${path}" data-go="${path}" aria-label="${title} ${half} ข้อ · ${name}">
       <span aria-hidden="true">${icon}</span>
       <div><strong>${title}</strong><p>${half} ข้อ · ${description}</p></div>
       <span class="challenge-part-arrow" aria-hidden="true">›</span>
     </a>`;
   };
-  document.querySelector('#challenge-selection').innerHTML = `<div class="challenge-intro-copy">
-      <h2>${topic === 'start' ? 'ข้อสอบฝึกแนว HSK · ชุดรวม' : `ข้อสอบ · ${name}`}</h2>
+  return `<section class="challenge-intro" aria-labelledby="challenge-topic-${topic}">
+    <div class="challenge-intro-copy">
+      <h2 id="challenge-topic-${topic}" tabindex="-1">${topic === 'start' ? 'ข้อสอบฝึกแนว HSK · ชุดรวม' : `ข้อสอบ · ${name}`}</h2>
       <p>${half * 2} ข้อ พร้อมคะแนนและเฉลยหลังส่งคำตอบ</p>
-      <a class="button primary" href="#challenge/${topic}" data-go="challenge/${topic}">เริ่มทั้งชุด ${half * 2} ข้อ</a>
+      <a class="button primary" href="#challenge/${topic}" data-go="challenge/${topic}" aria-label="เริ่มทั้งชุด ${half * 2} ข้อ · ${name}">เริ่มทั้งชุด ${half * 2} ข้อ</a>
     </div>
     <div class="challenge-cards">
       ${partLink('listen', 'mint', 'ฟังภาษาจีน', '🎧', listeningDetail)}
       ${partLink('read', 'peach', 'อ่านภาษาจีน', '📖', readingDetail)}
-    </div>`;
-  for (const button of document.querySelectorAll('[data-challenge-topic]')) {
-    button.setAttribute('aria-pressed', button.dataset.challengeTopic === topic);
-  }
+    </div>
+  </section>`;
 }
 
 function renderChallengeHome() {
-  const colors = ['sun', 'mint', 'lilac', 'peach'];
+  const topics = ['start', ...wordTopics, 'pinyin', 'dialogue'];
   activity.innerHTML = `<div class="challenge-home">
     ${lessonBanner(challengeTitle, 'challenge')}
-    <section class="challenge-topics" aria-labelledby="challenge-topics-heading">
-      <h2 id="challenge-topics-heading">เลือกหมวดข้อสอบ</h2>
-      <div class="challenge-topic-grid" role="group" aria-labelledby="challenge-topics-heading">
-        ${['start', ...wordTopics, 'pinyin', 'dialogue'].map((topic, i) => {
-          const { title, icon } = challengeTopicInfo(topic);
-          return `<button class="challenge-topic ${colors[i % colors.length]}" type="button" data-challenge-topic="${topic}" aria-controls="challenge-selection" aria-pressed="${selectedChallengeTopic === topic}"><span aria-hidden="true">${icon}</span>${title}</button>`;
-        }).join('')}
-      </div>
-    </section>
-    <div class="challenge-intro" id="challenge-selection"></div>
+    <div class="challenge-list">
+      ${topics.map(challengeCard).join('')}
+    </div>
   </div>`;
-  renderChallengeSelection(selectedChallengeTopic);
 }
 
 function startChallenge(topic, part) {
   stopSound();
   soundStatus.hidden = true;
-  selectedChallengeTopic = topic;
   const questions = makeChallengeQuestions(topic).filter(question => !part || question.part === part);
-  const title = challengeTopicInfo(topic).title;
+  const title = challengeTopicName(topic);
   const listeningTotal = questions.filter(question => question.part === 'listen').length;
   challenge = { topic, part, questions, listeningTotal, index: 0, answers: Array(questions.length).fill(null) };
   activity.innerHTML = `<div class="quiz-screen challenge-screen">

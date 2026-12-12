@@ -777,6 +777,7 @@ function chooseAnswer(button) {
 
 function showRoute(target, { focus = false, play = false } = {}) {
   if (target === route) return;
+  const previousRoute = route;
   clearCardTimers();
   stopSound();
   soundStatus.hidden = true;
@@ -815,6 +816,13 @@ function showRoute(target, { focus = false, play = false } = {}) {
     if (play) listenToRound();
   }
   if (focus) {
+    if (route === 'challenge' && previousRoute?.startsWith('challenge/')) {
+      const topic = previousRoute.split('/')[1];
+      const heading = document.querySelector(`#challenge-topic-${topic}`);
+      heading.focus({ preventScroll: true });
+      heading.scrollIntoView({ block: 'start' });
+      return;
+    }
     document.querySelector(route === 'home' ? '#main' : '#activity-title').focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
@@ -881,8 +889,6 @@ document.addEventListener('click', event => {
   } else if ('matchAgain' in data) {
     startMatching(matching.group);
     document.querySelector('.pair-choice').focus();
-  } else if ('challengeTopic' in data) {
-    renderChallengeSelection(data.challengeTopic);
   } else if ('challengeAnswer' in data) {
     chooseChallengeAnswer(button);
   } else if ('challengePrev' in data || 'challengeNext' in data) {
