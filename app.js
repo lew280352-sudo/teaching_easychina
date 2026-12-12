@@ -152,6 +152,7 @@ const navigation = [...document.querySelectorAll('.main-nav a')];
 const routes = new Set([
   'home', 'words', ...chapters.keys(), 'initials', 'tones', 'introduce', 'listen', 'initials-game', 'tones-game',
   'match', 'match/chapters', 'match/all', 'listen/all', 'listen/words',
+  'challenge', 'challenge/start',
 ]);
 let playingButton;
 let audioRequest = 0;
@@ -200,6 +201,7 @@ function playSound(clips, button, onFinished) {
 }
 
 const lessonArt = {
+  challenge: ['red-panda', '考试', 'kǎoshì'],
   listen: ['panda', '听', 'tīng'],
   match: ['red-panda', '配对', 'pèiduì'],
   words: ['bunny', '卡片', 'kǎpiàn'],
@@ -789,6 +791,8 @@ function showRoute(target, { focus = false, play = false } = {}) {
   if (route === 'words') renderWords();
   if (chapters.has(route)) renderWords(route);
   if (route === 'match' || route === 'listen') renderPicker(route);
+  if (route === 'challenge') renderChallengeHome();
+  if (route === 'challenge/start') startChallenge();
   const [path, size = defaultSize] = route.split('?n=');
   if (path.startsWith('match/') || path.startsWith('listen/')) {
     const kind = path.split('/')[0];
@@ -872,6 +876,17 @@ document.addEventListener('click', event => {
   } else if ('matchAgain' in data) {
     startMatching(matching.group);
     document.querySelector('.pair-choice').focus();
+  } else if ('challengeAnswer' in data) {
+    chooseChallengeAnswer(button);
+  } else if ('challengePrev' in data || 'challengeNext' in data) {
+    moveChallenge('challengeNext' in data ? 1 : -1);
+  } else if ('challengeAudio' in data) {
+    playSound(challenge.questions[challenge.index].audio, button);
+  } else if ('challengeReviewAudio' in data) {
+    playSound(challenge.questions[Number(data.challengeReviewAudio)].audio, button);
+  } else if ('challengeStart' in data) {
+    startChallenge();
+    document.querySelector('#challenge-prompt').focus();
   } else if ('phrase' in data) {
     playSound(phrases[data.phrase].audio, button);
   } else if ('phonics' in data) {
