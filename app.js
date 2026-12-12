@@ -633,7 +633,7 @@ function startGame(mode) {
   const categories = [['words', selectedWords(groups)], ...Object.entries(phonics).map(([key, lesson]) => [key, lesson.cards])];
   const rounds = shuffled(categories.flatMap(([type, cards]) =>
     makeRounds(cards, type, cards.filter(card => sample.has(card)))));
-  game = { mode, rounds, index: 0, solved: false };
+  game = { mode, rounds, index: 0, score: 0, answered: false };
   renderGame();
 }
 
@@ -671,17 +671,17 @@ function renderRound() {
       ? `<a class="button plain" href="#${otherPhonics}" data-go="${otherPhonics}">${mode === 'initials' ? 'ลองวรรณยุกต์' : 'ลองพยัญชนะ'}</a>`
       : '<a class="button plain" href="#listen" data-go="listen">เปลี่ยนหมวด</a>';
     quiz.innerHTML = `<div class="result"><img class="result-mascot" src="bunny.webp" width="128" height="128" alt=""><strong lang="zh-CN">真棒！</strong>
-      <h2 id="result-title" tabindex="-1">เก่งมาก เล่นครบแล้ว!</h2><p>เก็บได้ ${rounds.length} ดาว</p>
+      <h2 id="result-title" tabindex="-1">เก่งมาก เล่นครบแล้ว!</h2><p>เก็บได้ ${game.score} ดาว</p>
       <button type="button" class="button primary" data-restart>เล่นอีกครั้ง</button>
       ${nextMode}</div>`;
     document.querySelector('#result-title').focus();
     return;
   }
-  game.solved = false;
+  game.answered = false;
   const isWord = round.type === 'words';
   const question = isWord ? 'ได้ยินคำไหน?' : phonics[round.type].question;
   quiz.innerHTML = `<div class="quiz-tracker">
-    <div class="quiz-meta"><span>ข้อ <strong>${index + 1}</strong> / ${rounds.length}</span><span class="score" id="score">⭐ ${index} ดาว</span></div>
+    <div class="quiz-meta"><span>ข้อ <strong>${index + 1}</strong> / ${rounds.length}</span><span class="score" id="score">⭐ ${game.score} ดาว</span></div>
     <progress class="progress" id="progress" value="${index}" max="${rounds.length}" aria-label="จำนวนข้อที่ตอบแล้ว"></progress></div>
     <div class="listen-area"><div><p class="question" id="question">${question}</p>
     <p class="listen-label" id="listen-label">แตะปุ่มลำโพงเพื่อฟัง</p></div>
@@ -695,9 +695,9 @@ function listenToRound() {
   const { correct } = game.rounds[game.index];
   const button = document.querySelector('[data-listen]');
   playSound(correct.audio ?? [correct.clip], button, () => {
+    if (game.answered) return;
     document.querySelector('#listen-label').textContent = 'ฟังอีกครั้ง';
-    if (game.solved) return;
-    const answers = document.querySelectorAll('.answer:not(.is-wrong)');
+    const answers = document.querySelectorAll('.answer');
     const waiting = answers[0]?.disabled;
     for (const answer of answers) answer.disabled = false;
     if (waiting) document.querySelector('#feedback').textContent = 'เลือกคำตอบได้เลย';
@@ -705,30 +705,32 @@ function listenToRound() {
 }
 
 function chooseAnswer(button) {
-  if (game.solved || button.disabled) return;
+  if (game.answered || button.disabled) return;
   const { correct, choices, type } = game.rounds[game.index];
-  const feedback = document.querySelector('#feedback');
-  if (choices[Number(button.dataset.answer)] !== correct) {
-    button.classList.add('is-wrong');
-    button.disabled = true;
-    feedback.className = 'feedback wrong';
-    feedback.textContent = 'ลองฟังอีกครั้ง หรือเลือกคำตอบใหม่นะ';
-    document.querySelector('[data-listen]').focus();
-    return;
-  }
+  const selected = choices[Number(button.dataset.answer)];
+  const isCorrect = selected === correct;
+  game.answered = true;
+  if (isCorrect) game.score += 1;
 
-  game.solved = true;
-  button.classList.add('is-right');
-  for (const answer of document.querySelectorAll('.answer')) answer.disabled = true;
-  feedback.className = 'feedback right';
-  feedback.textContent = type === 'words'
-    ? `ถูกแล้ว! ${correct.hanzi} (${correct.pinyin}) แปลว่า ${correct.thai}`
-    : `ถูกแล้ว! ${correct.pinyin} คือ ${correct.mark ?? correct.label}`;
-  document.querySelector('#score').textContent = `⭐ ${game.index + 1} ดาว`;
+  const answers = document.querySelectorAll('.answer');
+  for (const answer of answers) answer.disabled = true;
+  answers[choices.indexOf(correct)].classList.add('is-right');
+  if (!isCorrect) button.classList.add('is-wrong');
+
+  const feedback = document.querySelector('#feedback');
+  const explanation = type === 'words'
+    ? `${correct.hanzi} (${correct.pinyin}) แปลว่า ${correct.thai}`
+    : `${correct.pinyin} คือ ${correct.mark ?? correct.label}`;
+  feedback.className = isCorrect ? 'feedback right' : 'feedback wrong';
+  feedback.textContent = `${isCorrect ? 'ถูกแล้ว!' : 'เฉลย'} ${explanation}`;
+  document.querySelector('#listen-label').textContent = 'ฟังเสียงคำตอบที่ถูก';
+  document.querySelector('[data-listen]').setAttribute('aria-label', 'ฟังเสียงคำตอบที่ถูก');
+  document.querySelector('#score').textContent = `⭐ ${game.score} ดาว`;
   document.querySelector('#progress').value = game.index + 1;
   const next = document.querySelector('[data-next]');
   next.hidden = false;
   next.focus();
+  playSound(selected.audio ?? [selected.clip], button);
 }
 
 function showRoute(target, { focus = false, play = false } = {}) {
@@ -834,7 +836,7 @@ document.addEventListener('click', event => {
     listenToRound();
   } else if ('answer' in data) {
     chooseAnswer(button);
-  } else if ('next' in data && game.solved) {
+  } else if ('next' in data && game.answered) {
     stopSound();
     game.index += 1;
     renderRound();
