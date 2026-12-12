@@ -792,7 +792,10 @@ function showRoute(target, { focus = false, play = false } = {}) {
   if (chapters.has(route)) renderWords(route);
   if (route === 'match' || route === 'listen') renderPicker(route);
   if (route === 'challenge') renderChallengeHome();
-  if (route === 'challenge/start') startChallenge();
+  if (route.startsWith('challenge/')) {
+    const [, topic, part] = route.split('/');
+    startChallenge(topic, part);
+  }
   const [path, size = defaultSize] = route.split('?n=');
   if (path.startsWith('match/') || path.startsWith('listen/')) {
     const kind = path.split('/')[0];
@@ -825,8 +828,10 @@ function readRoute() {
     if (size !== 'all' && (!/^[1-9]\d*$/.test(size) || !Number.isSafeInteger(Number(size)))) return 'home';
   }
   if (routes.has(path)) return target;
-  const [kind, mode, extra] = path.split('/');
-  if ((kind === 'listen' || kind === 'match') && mode && extra === undefined) {
+  const [kind, mode, part, extra] = path.split('/');
+  if (kind === 'challenge' && isChallengeTopic(mode) && extra === undefined &&
+      (part === undefined || part === 'listen' || part === 'read')) return target;
+  if ((kind === 'listen' || kind === 'match') && mode && part === undefined) {
     const groups = mode.split(',');
     const allowed = gameTopics(kind);
     if (groups.length <= allowed.length && new Set(groups).size === groups.length && groups.every(key => allowed.includes(key))) return target;
@@ -876,6 +881,8 @@ document.addEventListener('click', event => {
   } else if ('matchAgain' in data) {
     startMatching(matching.group);
     document.querySelector('.pair-choice').focus();
+  } else if ('challengeTopic' in data) {
+    renderChallengeSelection(data.challengeTopic);
   } else if ('challengeAnswer' in data) {
     chooseChallengeAnswer(button);
   } else if ('challengePrev' in data || 'challengeNext' in data) {
@@ -885,7 +892,7 @@ document.addEventListener('click', event => {
   } else if ('challengeReviewAudio' in data) {
     playSound(challenge.questions[Number(data.challengeReviewAudio)].audio, button);
   } else if ('challengeStart' in data) {
-    startChallenge();
+    startChallenge(challenge.topic, challenge.part);
     document.querySelector('#challenge-prompt').focus();
   } else if ('phrase' in data) {
     playSound(phrases[data.phrase].audio, button);

@@ -1,6 +1,7 @@
 'use strict';
 
 const challengeTitle = 'แบบทดสอบสุดโหด';
+let selectedChallengeTopic = 'start';
 let challenge;
 
 const challengeListening = [
@@ -33,81 +34,184 @@ function challengeQuestion({ correct, distractors, ...question }) {
   return { ...question, correct, options: shuffled([correct, ...shuffled(distractors).slice(0, 3)]) };
 }
 
-function makeChallengeQuestions() {
+function vocabularyChallengeQuestion(word, cards, listening) {
+  const value = card => listening ? card.hanzi : card.thai;
+  return challengeQuestion({
+    instruction: listening ? 'ฟังแล้วเลือกตัวจีนที่ตรงกับเสียง' : 'เลือกความหมายของคำนี้',
+    stem: listening ? '' : word.hanzi,
+    audio: listening ? word.audio : null,
+    language: listening ? 'zh-CN' : 'th',
+    correct: value(word),
+    distractors: cards.filter(card => card !== word).map(value),
+    explanation: `${word.hanzi} (${word.pinyin}) แปลว่า ${word.thai}`,
+  });
+}
+
+function phonicsChallengeQuestion(card, cards) {
+  return challengeQuestion({
+    instruction: card.mark ? 'เสียงนี้ตรงกับพินอินข้อไหน?' : 'ฟังแล้วเลือกพินอินที่ตรงกับเสียง',
+    audio: [card.clip], language: 'zh-Latn',
+    correct: card.pinyin,
+    distractors: cards.filter(option => option !== card).map(option => option.pinyin),
+    explanation: `เสียงที่ได้ยินคือ ${card.pinyin}`,
+  });
+}
+
+function sentenceChallengeQuestion([label, instruction, correct, ...distractors]) {
+  const phrase = phrases.find(item => item.label === label);
+  return challengeQuestion({
+    instruction, correct, distractors, audio: phrase.audio, language: 'th',
+    explanation: `${phrase.hanzi} (${phrase.pinyin}) แปลว่า ${phrase.thai}`,
+  });
+}
+
+function readingChallengeQuestion([instruction, stem, correct, a, b, c, explanation]) {
+  return challengeQuestion({ instruction, stem, correct, distractors: [a, b, c], explanation, language: /\p{Script=Han}/u.test(correct) ? 'zh-CN' : 'th' });
+}
+
+function challengeParts(listening, reading) {
+  return [
+    ...shuffled(listening).map(question => ({ ...question, part: 'listen' })),
+    ...shuffled(reading).map(question => ({ ...question, part: 'read' })),
+  ];
+}
+
+function makeMixedChallenge() {
   const usedWords = new Set();
   const topics = shuffled(wordTopics);
   const wordQuestion = (topic, listening) => {
     const cards = groupWords(topic);
     const word = shuffled(cards).find(card => !usedWords.has(card));
     usedWords.add(word);
-    const answer = card => listening ? card.hanzi : card.thai;
-    return challengeQuestion({
-      instruction: listening ? 'ฟังแล้วเลือกตัวจีนที่ตรงกับเสียง' : 'เลือกความหมายของคำนี้',
-      stem: listening ? '' : word.hanzi,
-      audio: listening ? word.audio : null,
-      language: listening ? 'zh-CN' : 'th',
-      correct: answer(word),
-      distractors: cards.filter(card => card !== word).map(answer),
-      explanation: `${word.hanzi} (${word.pinyin}) แปลว่า ${word.thai}`,
-    });
+    return vocabularyChallengeQuestion(word, cards, listening);
   };
-  const phonicsQuestion = (cards, instruction) => {
-    const card = shuffled(cards)[0];
-    return challengeQuestion({
-      instruction, audio: [card.clip], language: 'zh-Latn',
-      correct: card.pinyin,
-      distractors: cards.filter(option => option !== card).map(option => option.pinyin),
-      explanation: `เสียงที่ได้ยินคือ ${card.pinyin}`,
-    });
-  };
-  const sentenceQuestions = shuffled(challengeListening).slice(0, 4).map(([label, instruction, correct, ...distractors]) => {
-    const phrase = phrases.find(item => item.label === label);
-    return challengeQuestion({
-      instruction, correct, distractors, audio: phrase.audio, language: 'th',
-      explanation: `${phrase.hanzi} (${phrase.pinyin}) แปลว่า ${phrase.thai}`,
-    });
-  });
-  const readingQuestions = shuffled(challengeReading).slice(0, 5).map(([instruction, stem, correct, a, b, c, explanation]) =>
-    challengeQuestion({ instruction, stem, correct, distractors: [a, b, c], explanation, language: /\p{Script=Han}/u.test(correct) ? 'zh-CN' : 'th' }));
-  return [
-    ...shuffled([
+  const tones = phonics.tones.cards;
+  return challengeParts(
+    [
       ...topics.slice(0, 4).map(topic => wordQuestion(topic, true)),
-      phonicsQuestion(initials, 'ฟังแล้วเลือกพินอินที่ตรงกับเสียง'),
-      phonicsQuestion(phonics.tones.cards, 'เสียงนี้ตรงกับพินอินข้อไหน?'),
-      ...sentenceQuestions,
-    ]).map(question => ({ ...question, part: 'listen' })),
-    ...shuffled([
+      phonicsChallengeQuestion(shuffled(initials)[0], initials),
+      phonicsChallengeQuestion(shuffled(tones)[0], tones),
+      ...shuffled(challengeListening).slice(0, 4).map(sentenceChallengeQuestion),
+    ],
+    [
       ...topics.slice(4).map(topic => wordQuestion(topic, false)),
-      ...readingQuestions,
-    ]).map(question => ({ ...question, part: 'read' })),
-  ];
+      ...shuffled(challengeReading).slice(0, 5).map(readingChallengeQuestion),
+    ],
+  );
+}
+
+function makePhonicsChallenge() {
+  const firstSounds = shuffled(initials);
+  const tones = shuffled(phonics.tones.cards);
+  const initialReading = firstSounds.slice(3, 6).map(card => challengeQuestion({
+    instruction: 'พินอินนี้ขึ้นต้นด้วยพยัญชนะอะไร?', stem: card.pinyin, stemLanguage: 'zh-Latn', language: 'zh-Latn',
+    correct: card.label,
+    distractors: initials.filter(option => option !== card).map(option => option.label),
+    explanation: `${card.pinyin} ขึ้นต้นด้วย ${card.label}`,
+  }));
+  const toneReading = tones.slice(2).map(card => challengeQuestion({
+    instruction: 'พินอินนี้เป็นวรรณยุกต์เสียงที่เท่าไร?', stem: card.pinyin, stemLanguage: 'zh-Latn', language: 'th',
+    correct: `เสียงที่ ${card.label}`,
+    distractors: tones.filter(option => option !== card).map(option => `เสียงที่ ${option.label}`),
+    explanation: `${card.pinyin} เป็นวรรณยุกต์เสียงที่ ${card.label}`,
+  }));
+  return challengeParts(
+    [...firstSounds.slice(0, 3).map(card => phonicsChallengeQuestion(card, initials)), ...tones.slice(0, 2).map(card => phonicsChallengeQuestion(card, tones))],
+    [...initialReading, ...toneReading],
+  );
+}
+
+function makeChallengeQuestions(topic = 'start') {
+  if (topic === 'start') return makeMixedChallenge();
+  if (topic === 'pinyin') return makePhonicsChallenge();
+  if (topic === 'dialogue') {
+    return challengeParts(
+      shuffled(challengeListening).slice(0, 5).map(sentenceChallengeQuestion),
+      shuffled(challengeReading).slice(0, 5).map(readingChallengeQuestion),
+    );
+  }
+  const cards = groupWords(topic);
+  return challengeParts(
+    shuffled(cards).slice(0, 5).map(word => vocabularyChallengeQuestion(word, cards, true)),
+    shuffled(cards).slice(0, 5).map(word => vocabularyChallengeQuestion(word, cards, false)),
+  );
+}
+
+const challengeTopics = {
+  start: { title: 'ชุดรวม', icon: '🏮' },
+  pinyin: { title: 'พินอิน', icon: '🔤' },
+  dialogue: { title: 'บทสนทนา', icon: '💬' },
+};
+
+function isChallengeTopic(topic) {
+  return Object.hasOwn(challengeTopics, topic) || wordTopics.includes(topic);
+}
+
+function challengeTopicInfo(topic) {
+  return challengeTopics[topic] ?? { title: topicNames.get(topic), icon: wordGroupIcons[topic] };
+}
+
+function renderChallengeSelection(topic) {
+  selectedChallengeTopic = topic;
+  const half = topic === 'start' ? 10 : wordTopics.includes(topic) ? Math.min(5, groupWords(topic).length) : 5;
+  const name = challengeTopicInfo(topic).title;
+  const vocabulary = wordTopics.includes(topic);
+  const listeningDetail = vocabulary ? 'ฟังแล้วเลือกคำศัพท์' :
+    topic === 'pinyin' ? 'ฟังพยัญชนะและวรรณยุกต์' :
+      topic === 'dialogue' ? 'ฟังประโยคแล้วตอบคำถาม' : 'คำศัพท์ พินอิน และประโยค';
+  const readingDetail = vocabulary ? 'อ่านตัวจีนแล้วเลือกความหมาย' :
+    topic === 'pinyin' ? 'แยกเสียงขึ้นต้นและวรรณยุกต์' : 'แปลคำ เติมคำ และบทสนทนา';
+  const partLink = (part, color, title, icon, description) => {
+    const path = `challenge/${topic}/${part}`;
+    return `<a class="challenge-part ${color}" href="#${path}" data-go="${path}">
+      <span aria-hidden="true">${icon}</span>
+      <div><strong>${title}</strong><p>${half} ข้อ · ${description}</p></div>
+      <span class="challenge-part-arrow" aria-hidden="true">›</span>
+    </a>`;
+  };
+  document.querySelector('#challenge-selection').innerHTML = `<div class="challenge-intro-copy">
+      <h2>${topic === 'start' ? 'ข้อสอบฝึกแนว HSK · ชุดรวม' : `ข้อสอบ · ${name}`}</h2>
+      <p>${half * 2} ข้อ พร้อมคะแนนและเฉลยหลังส่งคำตอบ</p>
+      <a class="button primary" href="#challenge/${topic}" data-go="challenge/${topic}">เริ่มทั้งชุด ${half * 2} ข้อ</a>
+    </div>
+    <div class="challenge-cards">
+      ${partLink('listen', 'mint', 'ฟังภาษาจีน', '🎧', listeningDetail)}
+      ${partLink('read', 'peach', 'อ่านภาษาจีน', '📖', readingDetail)}
+    </div>`;
+  for (const button of document.querySelectorAll('[data-challenge-topic]')) {
+    button.setAttribute('aria-pressed', button.dataset.challengeTopic === topic);
+  }
 }
 
 function renderChallengeHome() {
+  const colors = ['sun', 'mint', 'lilac', 'peach'];
   activity.innerHTML = `<div class="challenge-home">
     ${lessonBanner(challengeTitle, 'challenge')}
-    <div class="challenge-intro">
-      <div class="challenge-intro-copy">
-        <h2>ข้อสอบฝึกแนว HSK</h2>
-        <p>20 ข้อจากคำศัพท์ พินอิน และบทสนทนาที่เรียน ดูคะแนนและเฉลยหลังทำครบ</p>
-        <a class="button primary" href="#challenge/start" data-go="challenge/start">เริ่มทำแบบทดสอบ</a>
+    <section class="challenge-topics" aria-labelledby="challenge-topics-heading">
+      <h2 id="challenge-topics-heading">เลือกหมวดข้อสอบ</h2>
+      <div class="challenge-topic-grid" role="group" aria-labelledby="challenge-topics-heading">
+        ${['start', ...wordTopics, 'pinyin', 'dialogue'].map((topic, i) => {
+          const { title, icon } = challengeTopicInfo(topic);
+          return `<button class="challenge-topic ${colors[i % colors.length]}" type="button" data-challenge-topic="${topic}" aria-controls="challenge-selection" aria-pressed="${selectedChallengeTopic === topic}"><span aria-hidden="true">${icon}</span>${title}</button>`;
+        }).join('')}
       </div>
-      <div class="challenge-cards">
-        <div class="challenge-part mint"><span aria-hidden="true">🎧</span><div><strong>ฟังภาษาจีน</strong><p>10 ข้อ · คำศัพท์ พินอิน และประโยค</p></div></div>
-        <div class="challenge-part peach"><span aria-hidden="true">📖</span><div><strong>อ่านภาษาจีน</strong><p>10 ข้อ · แปลคำ เติมคำ และอ่านบทสนทนา</p></div></div>
-      </div>
-    </div>
+    </section>
+    <div class="challenge-intro" id="challenge-selection"></div>
   </div>`;
+  renderChallengeSelection(selectedChallengeTopic);
 }
 
-function startChallenge() {
+function startChallenge(topic, part) {
   stopSound();
   soundStatus.hidden = true;
-  const questions = makeChallengeQuestions();
-  challenge = { questions, index: 0, answers: Array(questions.length).fill(null) };
+  selectedChallengeTopic = topic;
+  const questions = makeChallengeQuestions(topic).filter(question => !part || question.part === part);
+  const title = challengeTopicInfo(topic).title;
+  const listeningTotal = questions.filter(question => question.part === 'listen').length;
+  challenge = { topic, part, questions, listeningTotal, index: 0, answers: Array(questions.length).fill(null) };
   activity.innerHTML = `<div class="quiz-screen challenge-screen">
     <div class="quiz-navigation"><a class="back" href="#challenge" data-go="challenge">‹ แบบทดสอบสุดโหด</a></div>
-    <h1 class="listen-title" id="activity-title" tabindex="-1">${challengeTitle}</h1>
+    <h1 class="listen-title" id="activity-title" tabindex="-1">ข้อสอบ · ${title}</h1>
     <div class="quiz" id="challenge-question"></div>
     <div id="challenge-review"></div>
   </div>`;
@@ -115,20 +219,22 @@ function startChallenge() {
 }
 
 function renderChallengeQuestion() {
-  const { questions, index, answers } = challenge;
+  const { questions, index, answers, listeningTotal } = challenge;
   const question = questions[index];
   const selected = answers[index];
   const answeredCount = answers.filter(answer => answer !== null).length;
-  const part = question.part === 'listen' ? 'ฟัง' : 'อ่าน';
-  const partNumber = index % 10 + 1;
+  const isListening = question.part === 'listen';
+  const part = isListening ? 'ฟัง' : 'อ่าน';
+  const partNumber = (isListening ? index : index - listeningTotal) + 1;
+  const partTotal = isListening ? listeningTotal : questions.length - listeningTotal;
   document.querySelector('#challenge-question').innerHTML = `<div class="challenge-status">
-      <span class="challenge-part-label ${question.part}"><span aria-hidden="true">${question.audio ? '🎧' : '📖'}</span> พาร์ต${part} ${partNumber} / 10</span>
+      <span class="challenge-part-label ${question.part}"><span aria-hidden="true">${isListening ? '🎧' : '📖'}</span> พาร์ต${part} ${partNumber} / ${partTotal}</span>
       <span>ตอบแล้ว <strong id="challenge-count">${answeredCount}</strong> / ${questions.length}</span>
     </div>
     <progress class="progress" id="challenge-progress" value="${answeredCount}" max="${questions.length}" aria-label="จำนวนข้อที่ตอบแล้ว"></progress>
     <div class="challenge-prompt ${question.part}">
       <h2 id="challenge-prompt" tabindex="-1">${question.instruction}</h2>
-      ${question.stem ? `<p class="challenge-stem hanzi" lang="zh-CN">${question.stem}</p>` : ''}
+      ${question.stem ? `<p class="challenge-stem hanzi" lang="${question.stemLanguage ?? 'zh-CN'}">${question.stem}</p>` : ''}
       ${question.audio ? '<button type="button" class="listen-button" data-challenge-audio aria-label="ฟังเสียงโจทย์"><span aria-hidden="true">🔊</span></button>' : ''}
     </div>
     <div class="challenge-options" role="group" aria-labelledby="challenge-prompt">
@@ -168,7 +274,8 @@ function moveChallenge(step) {
 }
 
 function renderChallengeResult() {
-  const { questions, answers } = challenge;
+  const { questions, answers, listeningTotal } = challenge;
+  const readingTotal = questions.length - listeningTotal;
   const score = { listen: 0, read: 0 };
   const review = questions.map((question, i) => {
     const selected = question.options[answers[i]];
@@ -176,18 +283,22 @@ function renderChallengeResult() {
     if (correct) score[question.part] += 1;
     return `<li class="challenge-review-item ${correct ? 'correct' : 'incorrect'}">
       <p><strong>${i + 1}. ${question.instruction}</strong> <span class="challenge-review-mark">${correct ? '✓ ถูก' : '✕ ผิด'}</span></p>
-      ${question.stem ? `<p lang="zh-CN">${question.stem}</p>` : ''}
+      ${question.stem ? `<p lang="${question.stemLanguage ?? 'zh-CN'}">${question.stem}</p>` : ''}
       <p>คำตอบของคุณ <span lang="${question.language}">${selected}</span></p>
       <p><strong>เฉลย</strong> <span lang="${question.language}">${question.correct}</span> · ${question.explanation}</p>
       ${question.audio ? `<button class="filter" type="button" data-challenge-review-audio="${i}">🔊 ฟังโจทย์ข้อ ${i + 1}</button>` : ''}
     </li>`;
   });
+  const summary = [
+    listeningTotal ? `ฟัง ${score.listen}/${listeningTotal}` : '',
+    readingTotal ? `อ่าน ${score.read}/${readingTotal}` : '',
+  ].filter(Boolean).join(' · ');
   renderGameResult(document.querySelector('#challenge-question'), {
     correct: score.listen + score.read,
     total: questions.length,
-    summary: `ฟัง ${score.listen}/10 · อ่าน ${score.read}/10`,
+    summary,
     replay: 'data-challenge-start',
-    nextMode: '<a class="button plain" href="#challenge" data-go="challenge">กลับหน้าแบบทดสอบ</a>',
+    nextMode: '<a class="button plain" href="#challenge" data-go="challenge">เลือกหมวดข้อสอบ</a>',
   });
   document.querySelector('#challenge-review').innerHTML = `<details class="challenge-review">
     <summary>ดูเฉลยทั้ง ${questions.length} ข้อ</summary>
