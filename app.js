@@ -210,10 +210,10 @@ const lessonArt = {
   introduce: ['red-panda', '你好', 'nǐ hǎo'],
 };
 
-function lessonBanner(title, kind, { backRoute = 'home', backLabel = 'หน้าหลัก' } = {}) {
+function lessonBanner(title, kind, { showBack = true } = {}) {
   const [mascot, hanzi, pinyin] = lessonArt[kind];
   return `<header class="picker-banner banner-${mascot}">
-    <a href="#${backRoute}" data-go="${backRoute}"><span aria-hidden="true">‹</span> ${backLabel}</a>
+    ${showBack ? '<a href="#home" data-go="home"><span aria-hidden="true">‹</span> หน้าหลัก</a>' : ''}
     <h1 class="listen-title" id="activity-title" tabindex="-1">${title}</h1>
     <div class="picker-art">
       <span class="word-bubble"><strong lang="zh-CN">${hanzi}</strong><span lang="zh-Latn">${pinyin}</span></span>

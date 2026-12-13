@@ -268,9 +268,16 @@ function challengeCard(topic) {
   </section>`;
 }
 
+function challengeBanner(title, backRoute, backLabel) {
+  return `<a class="challenge-back" href="#${backRoute}" data-go="${backRoute}">
+      <span aria-hidden="true">←</span> ${backLabel}
+    </a>
+    ${lessonBanner(title, 'challenge', { showBack: false })}`;
+}
+
 function renderChallengeHome() {
   activity.innerHTML = `<div class="challenge-home">
-    ${lessonBanner(challengeTitle, 'challenge')}
+    ${challengeBanner(challengeTitle, 'home', 'หน้าหลัก')}
     <div class="challenge-categories" aria-label="ประเภทข้อสอบ" role="group">
       <a class="challenge-category challenge-category-basics" href="#challenge/basics" data-go="challenge/basics">
         <div>
@@ -297,7 +304,7 @@ function renderChallengeList(section) {
   const title = lessons ? 'บทเรียน 5–7' : 'พื้นฐาน';
   const topics = lessons ? ['lesson-mix', ...chapters.keys()] : ['start', ...basicChallengeTopics(), 'pinyin', 'dialogue'];
   activity.innerHTML = `<div class="challenge-home">
-    ${lessonBanner(title, 'challenge', { backRoute: 'challenge', backLabel: 'เลือกประเภทข้อสอบ' })}
+    ${challengeBanner(title, 'challenge', 'เลือกประเภทข้อสอบ')}
     <div class="challenge-list">
       ${topics.map(challengeCard).join('')}
     </div>
