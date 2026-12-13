@@ -170,8 +170,35 @@ function makeDialogueChallenge() {
   );
 }
 
+function makeLessonMix() {
+  const cards = [...chapters.keys()].flatMap(topic => groupWords(topic));
+  const sample = formats => {
+    const entries = shuffled(cards).map(word => ({ word, order: shuffled(formats) }));
+    return formats.flatMap((_, index) =>
+      entries.map(({ word, order }) => ({ word, format: order[index] })))
+      .slice(0, challengePartSize)
+      .map(({ word, format }) => vocabularyChallengeQuestion(word, cards, format));
+  };
+  return challengeParts(sample(vocabularyListeningFormats), sample(vocabularyReadingFormats));
+}
+
+const challengeMixes = {
+  start: {
+    name: 'ชุดรวมพื้นฐาน',
+    title: 'ข้อสอบฝึกแนว HSK · ชุดรวมพื้นฐาน',
+    section: 'basics',
+    makeQuestions: makeMixedChallenge,
+  },
+  'lesson-mix': {
+    name: 'ชุดรวมบทเรียน 5–7',
+    title: 'ชุดรวมบทเรียน 5–7',
+    section: 'lessons',
+    makeQuestions: makeLessonMix,
+  },
+};
+
 function makeChallengeQuestions(topic = 'start') {
-  if (topic === 'start') return makeMixedChallenge();
+  if (Object.hasOwn(challengeMixes, topic)) return challengeMixes[topic].makeQuestions();
   if (topic === 'pinyin' || topic === 'dialogue') {
     const questions = topic === 'pinyin' ? makePhonicsChallenge() : makeDialogueChallenge();
     return [
@@ -189,17 +216,16 @@ function makeChallengeQuestions(topic = 'start') {
 }
 
 const challengeTopics = {
-  start: 'ชุดรวม',
   pinyin: 'พินอิน',
   dialogue: 'บทสนทนา',
 };
 
 function isChallengeTopic(topic) {
-  return Object.hasOwn(challengeTopics, topic) || wordTopics.includes(topic);
+  return Object.hasOwn(challengeMixes, topic) || Object.hasOwn(challengeTopics, topic) || wordTopics.includes(topic);
 }
 
 function challengeTopicName(topic) {
-  return challengeTopics[topic] ?? topicNames.get(topic);
+  return challengeMixes[topic]?.name ?? challengeTopics[topic] ?? topicNames.get(topic);
 }
 
 function basicChallengeTopics() {
@@ -207,13 +233,15 @@ function basicChallengeTopics() {
 }
 
 function challengeListRoute(topic) {
-  return chapters.has(topic) ? 'challenge/lessons' : 'challenge/basics';
+  const section = challengeMixes[topic]?.section ?? (chapters.has(topic) ? 'lessons' : 'basics');
+  return `challenge/${section}`;
 }
 
 function challengeCard(topic) {
-  const half = topic === 'start' ? challengePartSize : topicPartSize;
+  const mix = challengeMixes[topic];
+  const half = mix ? challengePartSize : topicPartSize;
   const name = challengeTopicName(topic);
-  const vocabulary = wordTopics.includes(topic);
+  const vocabulary = topic === 'lesson-mix' || wordTopics.includes(topic);
   const listeningDetail = vocabulary ? 'ฟังแล้วเลือกตัวจีน พินอิน หรือความหมาย' :
     topic === 'pinyin' ? 'ฟังพยัญชนะและวรรณยุกต์' :
       topic === 'dialogue' ? 'ฟังประโยคแล้วตอบคำถาม' : 'คำศัพท์ พินอิน และประโยค';
@@ -227,10 +255,10 @@ function challengeCard(topic) {
       <span class="challenge-part-arrow" aria-hidden="true">›</span>
     </a>`;
   };
-  return `<section class="challenge-intro" aria-labelledby="challenge-topic-${topic}">
+  return `<section class="challenge-intro${mix ? ' challenge-mixed' : ''}" aria-labelledby="challenge-topic-${topic}">
     <div class="challenge-intro-copy">
-      <h2 id="challenge-topic-${topic}" tabindex="-1">${topic === 'start' ? 'ข้อสอบฝึกแนว HSK · ชุดรวม' : `ข้อสอบ · ${name}`}</h2>
-      <p>${half * 2} ข้อ พร้อมคะแนนและเฉลยหลังส่งคำตอบ</p>
+      <h2 id="challenge-topic-${topic}" tabindex="-1">${mix?.title ?? `ข้อสอบ · ${name}`}</h2>
+      <p>${topic === 'lesson-mix' ? 'คน อวัยวะ และธรรมชาติ · ' : ''}${half * 2} ข้อ พร้อมคะแนนและเฉลยหลังส่งคำตอบ</p>
       <a class="button primary" href="#challenge/${topic}" data-go="challenge/${topic}" aria-label="เริ่มทั้งชุด ${half * 2} ข้อ · ${name}">เริ่มทั้งชุด ${half * 2} ข้อ</a>
     </div>
     <div class="challenge-cards">
@@ -255,7 +283,7 @@ function renderChallengeHome() {
       <a class="challenge-category challenge-category-lessons" href="#challenge/lessons" data-go="challenge/lessons">
         <div>
           <h2>บทเรียน</h2>
-          <p>บทที่ 5 คน · บทที่ 6 อวัยวะ · บทที่ 7 ธรรมชาติ</p>
+          <p>ชุดรวม 40 ข้อ จากบทที่ 5 คน บทที่ 6 อวัยวะ และบทที่ 7 ธรรมชาติ</p>
         </div>
         <img src="bunny.webp" alt="" width="146" height="146">
         <span class="challenge-category-arrow" aria-hidden="true">›</span>
@@ -267,7 +295,7 @@ function renderChallengeHome() {
 function renderChallengeList(section) {
   const lessons = section === 'lessons';
   const title = lessons ? 'บทเรียน 5–7' : 'พื้นฐาน';
-  const topics = lessons ? [...chapters.keys()] : ['start', ...basicChallengeTopics(), 'pinyin', 'dialogue'];
+  const topics = lessons ? ['lesson-mix', ...chapters.keys()] : ['start', ...basicChallengeTopics(), 'pinyin', 'dialogue'];
   activity.innerHTML = `<div class="challenge-home">
     ${lessonBanner(title, 'challenge', { backRoute: 'challenge', backLabel: 'เลือกประเภทข้อสอบ' })}
     <div class="challenge-list">
@@ -285,7 +313,7 @@ function startChallenge(topic, part) {
   const listRoute = challengeListRoute(topic);
   challenge = { topic, part, questions, listeningTotal, index: 0, answers: Array(questions.length).fill(null) };
   activity.innerHTML = `<div class="quiz-screen challenge-screen">
-    <div class="quiz-navigation"><a class="back" href="#${listRoute}" data-go="${listRoute}">‹ ${chapters.has(topic) ? 'บทเรียน 5–7' : 'พื้นฐาน'}</a></div>
+    <div class="quiz-navigation"><a class="back" href="#${listRoute}" data-go="${listRoute}"><span aria-hidden="true">‹</span> กลับไปข้อสอบ${listRoute === 'challenge/lessons' ? 'บทเรียน 5–7' : 'พื้นฐาน'}</a></div>
     <h1 class="listen-title" id="activity-title" tabindex="-1">ข้อสอบ · ${title}</h1>
     <div class="quiz" id="challenge-question"></div>
     <div id="challenge-review"></div>

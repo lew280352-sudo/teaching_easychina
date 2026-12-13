@@ -333,6 +333,15 @@ h1, h2, p { margin: 0; }
 .quiz-navigation [aria-hidden] { font-size: 1.35rem; line-height: 1; }
 .quiz { padding: clamp(14px, 3vw, 24px); background: #fffcf7; border: 1px solid #e6e6db; border-radius: 24px; box-shadow: 0 3px 0 #ece8db; }
 .challenge-home .picker-banner { background: #8a2e49; }
+.challenge-home .picker-banner > a {
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 1px solid #f2d6c8;
+  border-radius: 12px;
+  background: #fff8ed;
+  color: #7b2542;
+}
+.challenge-home .picker-banner > a:hover { background: #ffead3; text-decoration: none; }
 .challenge-categories { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: 16px; margin-top: 16px; }
 .challenge-category {
   position: relative;
@@ -366,6 +375,11 @@ h1, h2, p { margin: 0; }
   background: radial-gradient(ellipse at 100% 0%, #ffe8be, transparent 70%), #fffaf1;
 }
 .challenge-intro h2 { color: #7b2542; font-size: clamp(1.45rem, 3vw, 2.05rem); scroll-margin-top: 20px; }
+.challenge-intro.challenge-mixed {
+  border-color: #e6c182;
+  background: radial-gradient(ellipse at 100% 0%, #ffdda1, transparent 76%), #fff5e4;
+  box-shadow: 0 3px 0 #efd7ac;
+}
 .challenge-intro-copy p { margin: 6px 0 16px; }
 .challenge-cards { display: grid; gap: 12px; }
 .challenge-part {
