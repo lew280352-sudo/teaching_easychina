@@ -347,8 +347,8 @@ h1, h2, p { margin: 0; }
   background: radial-gradient(ellipse at 93% 60%, #fff8e8 3%, transparent 59%), var(--category-background);
   box-shadow: 0 4px 0 var(--category-edge);
 }
-.challenge-category.basics { --category-background: #e4f6e9; --category-edge: #c4e3d1; color: #195746; }
-.challenge-category.lessons { --category-background: #ffe9e3; --category-edge: #f0ccbf; color: #78344a; }
+.challenge-category-basics { --category-background: #e4f6e9; --category-edge: #c4e3d1; color: #195746; }
+.challenge-category-lessons { --category-background: #ffe9e3; --category-edge: #f0ccbf; color: #78344a; }
 .challenge-category:hover { border-color: currentColor; }
 .challenge-category h2 { font-size: clamp(1.55rem, 3vw, 2.15rem); margin-bottom: 4px; }
 .challenge-category p { color: var(--muted); }

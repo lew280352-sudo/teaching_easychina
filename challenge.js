@@ -244,7 +244,7 @@ function renderChallengeHome() {
   activity.innerHTML = `<div class="challenge-home">
     ${lessonBanner(challengeTitle, 'challenge')}
     <div class="challenge-categories" aria-label="ประเภทข้อสอบ" role="group">
-      <a class="challenge-category basics" href="#challenge/basics" data-go="challenge/basics">
+      <a class="challenge-category challenge-category-basics" href="#challenge/basics" data-go="challenge/basics">
         <div>
           <h2>พื้นฐาน</h2>
           <p>ชุดรวม 40 ข้อ คำศัพท์ทั่วไป พินอิน และบทสนทนา</p>
@@ -252,7 +252,7 @@ function renderChallengeHome() {
         <img src="panda.webp" alt="" width="146" height="146">
         <span class="challenge-category-arrow" aria-hidden="true">›</span>
       </a>
-      <a class="challenge-category lessons" href="#challenge/lessons" data-go="challenge/lessons">
+      <a class="challenge-category challenge-category-lessons" href="#challenge/lessons" data-go="challenge/lessons">
         <div>
           <h2>บทเรียน</h2>
           <p>บทที่ 5 คน · บทที่ 6 อวัยวะ · บทที่ 7 ธรรมชาติ</p>
