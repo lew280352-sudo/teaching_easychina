@@ -107,9 +107,10 @@ function challengeParts(listening, reading) {
 }
 
 function makeMixedChallenge() {
+  const basics = basicChallengeTopics();
   const vocabulary = formats => {
     const usedWords = new Set();
-    return wordTopics.map(topic => {
+    return basics.map(topic => {
       const cards = groupWords(topic);
       const word = shuffled(cards).find(card => !usedWords.has(card));
       usedWords.add(word);
@@ -118,16 +119,18 @@ function makeMixedChallenge() {
   };
   const phonicsQuestions = makePhonicsChallenge();
   const dialogueQuestions = makeDialogueChallenge();
+  const phonicsCount = 6;
+  const dialogueCount = challengePartSize - basics.length - phonicsCount;
   return challengeParts(
     [
       ...vocabulary(vocabularyListeningFormats),
-      ...phonicsQuestions.filter(question => question.part === 'listen').slice(0, 5),
-      ...dialogueQuestions.filter(question => question.part === 'listen').slice(0, 6),
+      ...phonicsQuestions.filter(question => question.part === 'listen').slice(0, phonicsCount),
+      ...dialogueQuestions.filter(question => question.part === 'listen').slice(0, dialogueCount),
     ],
     [
       ...vocabulary(vocabularyReadingFormats),
-      ...phonicsQuestions.filter(question => question.part === 'read').slice(0, 5),
-      ...dialogueQuestions.filter(question => question.part === 'read').slice(0, 6),
+      ...phonicsQuestions.filter(question => question.part === 'read').slice(0, phonicsCount),
+      ...dialogueQuestions.filter(question => question.part === 'read').slice(0, dialogueCount),
     ],
   );
 }
@@ -199,6 +202,14 @@ function challengeTopicName(topic) {
   return challengeTopics[topic] ?? topicNames.get(topic);
 }
 
+function basicChallengeTopics() {
+  return wordTopics.filter(topic => !chapters.has(topic));
+}
+
+function challengeListRoute(topic) {
+  return chapters.has(topic) ? 'challenge/lessons' : 'challenge/basics';
+}
+
 function challengeCard(topic) {
   const half = topic === 'start' ? challengePartSize : topicPartSize;
   const name = challengeTopicName(topic);
@@ -230,9 +241,35 @@ function challengeCard(topic) {
 }
 
 function renderChallengeHome() {
-  const topics = ['start', ...wordTopics, 'pinyin', 'dialogue'];
   activity.innerHTML = `<div class="challenge-home">
     ${lessonBanner(challengeTitle, 'challenge')}
+    <div class="challenge-categories" aria-label="ประเภทข้อสอบ" role="group">
+      <a class="challenge-category basics" href="#challenge/basics" data-go="challenge/basics">
+        <div>
+          <h2>พื้นฐาน</h2>
+          <p>ชุดรวม 40 ข้อ คำศัพท์ทั่วไป พินอิน และบทสนทนา</p>
+        </div>
+        <img src="panda.webp" alt="" width="146" height="146">
+        <span class="challenge-category-arrow" aria-hidden="true">›</span>
+      </a>
+      <a class="challenge-category lessons" href="#challenge/lessons" data-go="challenge/lessons">
+        <div>
+          <h2>บทเรียน</h2>
+          <p>บทที่ 5 คน · บทที่ 6 อวัยวะ · บทที่ 7 ธรรมชาติ</p>
+        </div>
+        <img src="bunny.webp" alt="" width="146" height="146">
+        <span class="challenge-category-arrow" aria-hidden="true">›</span>
+      </a>
+    </div>
+  </div>`;
+}
+
+function renderChallengeList(section) {
+  const lessons = section === 'lessons';
+  const title = lessons ? 'บทเรียน 5–7' : 'พื้นฐาน';
+  const topics = lessons ? [...chapters.keys()] : ['start', ...basicChallengeTopics(), 'pinyin', 'dialogue'];
+  activity.innerHTML = `<div class="challenge-home">
+    ${lessonBanner(title, 'challenge', { backRoute: 'challenge', backLabel: 'เลือกประเภทข้อสอบ' })}
     <div class="challenge-list">
       ${topics.map(challengeCard).join('')}
     </div>
@@ -245,9 +282,10 @@ function startChallenge(topic, part) {
   const questions = makeChallengeQuestions(topic).filter(question => !part || question.part === part);
   const title = challengeTopicName(topic);
   const listeningTotal = questions.filter(question => question.part === 'listen').length;
+  const listRoute = challengeListRoute(topic);
   challenge = { topic, part, questions, listeningTotal, index: 0, answers: Array(questions.length).fill(null) };
   activity.innerHTML = `<div class="quiz-screen challenge-screen">
-    <div class="quiz-navigation"><a class="back" href="#challenge" data-go="challenge">‹ แบบทดสอบสุดโหด</a></div>
+    <div class="quiz-navigation"><a class="back" href="#${listRoute}" data-go="${listRoute}">‹ ${chapters.has(topic) ? 'บทเรียน 5–7' : 'พื้นฐาน'}</a></div>
     <h1 class="listen-title" id="activity-title" tabindex="-1">ข้อสอบ · ${title}</h1>
     <div class="quiz" id="challenge-question"></div>
     <div id="challenge-review"></div>
@@ -311,7 +349,7 @@ function moveChallenge(step) {
 }
 
 function renderChallengeResult() {
-  const { questions, answers, listeningTotal } = challenge;
+  const { topic, questions, answers, listeningTotal } = challenge;
   const readingTotal = questions.length - listeningTotal;
   const score = { listen: 0, read: 0 };
   const review = questions.map((question, i) => {
@@ -330,12 +368,13 @@ function renderChallengeResult() {
     listeningTotal ? `ฟัง ${score.listen}/${listeningTotal}` : '',
     readingTotal ? `อ่าน ${score.read}/${readingTotal}` : '',
   ].filter(Boolean).join(' · ');
+  const listRoute = challengeListRoute(topic);
   renderGameResult(document.querySelector('#challenge-question'), {
     correct: score.listen + score.read,
     total: questions.length,
     summary,
     replay: 'data-challenge-start',
-    nextMode: '<a class="button plain" href="#challenge" data-go="challenge">เลือกหมวดข้อสอบ</a>',
+    nextMode: `<a class="button plain" href="#${listRoute}" data-go="${listRoute}">เลือกหมวดข้อสอบ</a>`,
   });
   document.querySelector('#challenge-review').innerHTML = `<details class="challenge-review">
     <summary>ดูเฉลยทั้ง ${questions.length} ข้อ</summary>

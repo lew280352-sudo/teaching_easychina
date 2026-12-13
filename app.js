@@ -152,7 +152,7 @@ const navigation = [...document.querySelectorAll('.main-nav a')];
 const routes = new Set([
   'home', 'words', ...chapters.keys(), 'initials', 'tones', 'introduce', 'listen', 'initials-game', 'tones-game',
   'match', 'match/chapters', 'match/all', 'listen/all', 'listen/words',
-  'challenge', 'challenge/start',
+  'challenge', 'challenge/basics', 'challenge/lessons', 'challenge/start',
 ]);
 let playingButton;
 let audioRequest = 0;
@@ -210,10 +210,10 @@ const lessonArt = {
   introduce: ['red-panda', '你好', 'nǐ hǎo'],
 };
 
-function lessonBanner(title, kind) {
+function lessonBanner(title, kind, { backRoute = 'home', backLabel = 'หน้าหลัก' } = {}) {
   const [mascot, hanzi, pinyin] = lessonArt[kind];
   return `<header class="picker-banner banner-${mascot}">
-    <a href="#home" data-go="home"><span aria-hidden="true">‹</span> หน้าหลัก</a>
+    <a href="#${backRoute}" data-go="${backRoute}"><span aria-hidden="true">‹</span> ${backLabel}</a>
     <h1 class="listen-title" id="activity-title" tabindex="-1">${title}</h1>
     <div class="picker-art">
       <span class="word-bubble"><strong lang="zh-CN">${hanzi}</strong><span lang="zh-Latn">${pinyin}</span></span>
@@ -795,7 +795,8 @@ function showRoute(target, { focus = false, play = false } = {}) {
   if (route === 'challenge') renderChallengeHome();
   if (route.startsWith('challenge/')) {
     const [, topic, part] = route.split('/');
-    startChallenge(topic, part);
+    if (topic === 'basics' || topic === 'lessons') renderChallengeList(topic);
+    else startChallenge(topic, part);
   }
   const [path, size = defaultSize] = route.split('?n=');
   if (path.startsWith('match/') || path.startsWith('listen/')) {
@@ -816,12 +817,14 @@ function showRoute(target, { focus = false, play = false } = {}) {
     if (play) listenToRound();
   }
   if (focus) {
-    if (route === 'challenge' && previousRoute?.startsWith('challenge/')) {
+    if (previousRoute?.startsWith('challenge/')) {
       const topic = previousRoute.split('/')[1];
-      const heading = document.querySelector(`#challenge-topic-${topic}`);
-      heading.focus({ preventScroll: true });
-      heading.scrollIntoView({ block: 'start' });
-      return;
+      if (isChallengeTopic(topic) && route === challengeListRoute(topic)) {
+        const heading = document.querySelector(`#challenge-topic-${topic}`);
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ block: 'start' });
+        return;
+      }
     }
     document.querySelector(route === 'home' ? '#main' : '#activity-title').focus({ preventScroll: true });
     window.scrollTo(0, 0);

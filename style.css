@@ -333,6 +333,27 @@ h1, h2, p { margin: 0; }
 .quiz-navigation [aria-hidden] { font-size: 1.35rem; line-height: 1; }
 .quiz { padding: clamp(14px, 3vw, 24px); background: #fffcf7; border: 1px solid #e6e6db; border-radius: 24px; box-shadow: 0 3px 0 #ece8db; }
 .challenge-home .picker-banner { background: #8a2e49; }
+.challenge-categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+.challenge-category {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(90px, 12vw, 146px);
+  align-items: center;
+  gap: 10px;
+  min-height: 174px;
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid var(--category-edge);
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 93% 60%, #fff8e8 3%, transparent 59%), var(--category-background);
+  box-shadow: 0 4px 0 var(--category-edge);
+}
+.challenge-category.basics { --category-background: #e4f6e9; --category-edge: #c4e3d1; color: #195746; }
+.challenge-category.lessons { --category-background: #ffe9e3; --category-edge: #f0ccbf; color: #78344a; }
+.challenge-category:hover { border-color: currentColor; }
+.challenge-category h2 { font-size: clamp(1.55rem, 3vw, 2.15rem); margin-bottom: 4px; }
+.challenge-category p { color: var(--muted); }
+.challenge-category img { width: 100%; height: auto; filter: drop-shadow(0 4px 4px #345a371a); }
+.challenge-category-arrow { position: absolute; right: 14px; top: 11px; font-size: 1.5rem; font-weight: 750; line-height: 1; }
 .challenge-list { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
 .challenge-intro {
   display: grid;
@@ -416,7 +437,8 @@ h1, h2, p { margin: 0; }
 .challenge-review-item.incorrect .challenge-review-mark { color: #9b3a2b; }
 .challenge-review-item .is-playing { background: #d6f1e3; border-color: #67a58b; }
 @media (max-width: 620px) {
-  .challenge-intro, .challenge-options { grid-template-columns: 1fr; }
+  .challenge-categories, .challenge-intro, .challenge-options { grid-template-columns: 1fr; }
+  .challenge-category { min-height: 134px; }
   .challenge-status { font-size: .9rem; }
   .challenge-option { min-height: 48px; padding: 8px 10px; }
 }
